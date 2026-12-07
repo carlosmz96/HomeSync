@@ -5,12 +5,14 @@ import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.homesync.identity.entity.User;
 import com.homesync.identity.entity.UserStatus;
+import com.homesync.identity.event.EmailVerificationRequestedEvent;
 import com.homesync.identity.exception.EmailAlreadyRegisteredException;
 import com.homesync.identity.repository.UserRepository;
 
@@ -23,6 +25,10 @@ public class UserService {
     private final UserRepository userRepository;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final EmailVerificationTokenService tokenService;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public User register(String email, String password, String displayName) {
@@ -44,7 +50,17 @@ public class UserService {
                 now,
                 now);
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        String rawToken = tokenService.createToken(savedUser.getId());
+
+        eventPublisher.publishEvent(
+                new EmailVerificationRequestedEvent(
+                        savedUser.getEmail(),
+                        savedUser.getDisplayName(),
+                        rawToken));
+
+        return savedUser;
     }
 
     private String normalizeEmail(String email) {

@@ -19,7 +19,26 @@ spring:
   flyway:
     enabled: true
 
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_AUTH:false}
+          starttls:
+            enable: ${MAIL_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
 homesync:
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:900000}
+
+  mail:
+    from: ${MAIL_FROM:noreply@homesync.local}
+    verification-url: ${HOMESYNC_VERIFICATION_URL:http://localhost:4200/verify-email}
