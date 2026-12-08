@@ -22,7 +22,10 @@ import com.homesync.task.repository.TaskOccurrenceRepository;
 import com.homesync.task.repository.TaskRecurrenceRuleRepository;
 import com.homesync.task.repository.TaskRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class TaskRecurrenceService {
 
     private static final ZoneId DEFAULT_ZONE = ZoneId.of("Europe/Madrid");
@@ -32,18 +35,6 @@ public class TaskRecurrenceService {
     private final TaskAssignmentRepository assignmentRepository;
     private final TaskRepository taskRepository;
 
-    public TaskRecurrenceService(
-            TaskRecurrenceRuleRepository recurrenceRuleRepository,
-            TaskOccurrenceRepository occurrenceRepository,
-            TaskAssignmentRepository assignmentRepository,
-            TaskRepository taskRepository) {
-
-        this.recurrenceRuleRepository = recurrenceRuleRepository;
-        this.occurrenceRepository = occurrenceRepository;
-        this.assignmentRepository = assignmentRepository;
-        this.taskRepository = taskRepository;
-    }
-
     /**
      * Genera las ocurrencias que entran dentro del horizonte de generación
      * configurado para cada regla activa.
@@ -52,7 +43,6 @@ public class TaskRecurrenceService {
      */
     @Transactional
     public int generateOccurrences() {
-
         OffsetDateTime now = OffsetDateTime.now(DEFAULT_ZONE);
 
         List<TaskRecurrenceRule> rules = recurrenceRuleRepository
@@ -62,7 +52,6 @@ public class TaskRecurrenceService {
         int generated = 0;
 
         for (TaskRecurrenceRule candidate : rules) {
-
             TaskRecurrenceRule rule = recurrenceRuleRepository.findByIdForUpdate(
                     candidate.getId(),
                     candidate.getHouseholdId(),
@@ -96,10 +85,7 @@ public class TaskRecurrenceService {
         return generated;
     }
 
-    private int generateForRule(
-            TaskRecurrenceRule rule,
-            OffsetDateTime generationLimit) {
-
+    private int generateForRule(TaskRecurrenceRule rule, OffsetDateTime generationLimit) {
         int generated = 0;
         LocalDate today = LocalDate.now(DEFAULT_ZONE);
 
@@ -139,7 +125,6 @@ public class TaskRecurrenceService {
 
         // Generar únicamente dentro del horizonte permitido.
         while (!nextOccurrenceAt.isAfter(generationLimit)) {
-
             LocalDate occurrenceDate = nextOccurrenceAt
                     .atZoneSameInstant(DEFAULT_ZONE)
                     .toLocalDate();
@@ -160,9 +145,7 @@ public class TaskRecurrenceService {
                     .atZone(DEFAULT_ZONE)
                     .toOffsetDateTime();
 
-            if (!occurrenceRepository.existsByTaskIdAndDueAt(
-                    rule.getTaskId(), dueAt)) {
-
+            if (!occurrenceRepository.existsByTaskIdAndDueAt(rule.getTaskId(), dueAt)) {
                 TaskOccurrence occurrence = new TaskOccurrence(
                         UUID.randomUUID(),
                         rule.getHouseholdId(),
@@ -193,17 +176,13 @@ public class TaskRecurrenceService {
         return generated;
     }
 
-    private void copyDefaultAssignments(
-            TaskRecurrenceRule rule,
-            TaskOccurrence occurrence) {
-
+    private void copyDefaultAssignments(TaskRecurrenceRule rule, TaskOccurrence occurrence) {
         List<TaskAssignment> defaultAssignments = assignmentRepository
                 .findByHouseholdIdAndTaskIdAndOccurrenceIdIsNullAndUnassignedAtIsNull(
                         rule.getHouseholdId(),
                         rule.getTaskId());
 
         for (TaskAssignment assignment : defaultAssignments) {
-
             TaskAssignment occurrenceAssignment = new TaskAssignment(
                     UUID.randomUUID(),
                     rule.getHouseholdId(),
@@ -215,12 +194,8 @@ public class TaskRecurrenceService {
         }
     }
 
-    private LocalDate calculateNextDate(
-            TaskRecurrenceRule rule,
-            LocalDate currentDate) {
-
+    private LocalDate calculateNextDate(TaskRecurrenceRule rule, LocalDate currentDate) {
         return switch (rule.getFrequency()) {
-
         case DAILY -> currentDate.plusDays(
                 rule.getIntervalValue());
 
@@ -232,24 +207,17 @@ public class TaskRecurrenceService {
         };
     }
 
-    private LocalDate calculateNextWeeklyDate(
-            TaskRecurrenceRule rule,
-            LocalDate currentDate) {
-
+    private LocalDate calculateNextWeeklyDate(TaskRecurrenceRule rule, LocalDate currentDate) {
         Short[] configuredDays = rule.getDaysOfWeek();
 
         if (configuredDays == null || configuredDays.length == 0) {
-            throw new IllegalStateException(
-                    "La regla semanal no tiene días configurados.");
+            throw new IllegalStateException("La regla semanal no tiene días configurados.");
         }
 
-        LocalDate anchorWeek = rule.getStartDate()
-                .with(DayOfWeek.MONDAY);
-
+        LocalDate anchorWeek = rule.getStartDate().with(DayOfWeek.MONDAY);
         LocalDate candidate = currentDate.plusDays(1);
 
         while (true) {
-
             long weeksBetween = ChronoUnit.WEEKS.between(
                     anchorWeek,
                     candidate.with(DayOfWeek.MONDAY));
@@ -262,25 +230,19 @@ public class TaskRecurrenceService {
             boolean validDay = Arrays.stream(configuredDays)
                     .anyMatch(day -> day == currentDayOfWeek);
 
-            if (validInterval && validDay
-                    && !candidate.isBefore(rule.getStartDate())) {
-
+            if (validInterval && validDay && !candidate.isBefore(rule.getStartDate())) {
                 return candidate;
             }
 
             candidate = candidate.plusDays(1);
 
-            if (rule.getEndDate() != null
-                    && candidate.isAfter(rule.getEndDate())) {
+            if (rule.getEndDate() != null && candidate.isAfter(rule.getEndDate())) {
                 return null;
             }
         }
     }
 
-    private LocalDate calculateNextMonthlyDate(
-            TaskRecurrenceRule rule,
-            LocalDate currentDate) {
-
+    private LocalDate calculateNextMonthlyDate(TaskRecurrenceRule rule, LocalDate currentDate) {
         LocalDate startDate = rule.getStartDate();
 
         int interval = rule.getIntervalValue();
@@ -296,22 +258,16 @@ public class TaskRecurrenceService {
                 currentMonth);
 
         // Primer mes del patrón estrictamente posterior al mes actual.
-        long intervalIndex = Math.max(
-                0,
-                Math.floorDiv(monthsBetween, interval) + 1);
+        long intervalIndex = Math.max(0, Math.floorDiv(monthsBetween, interval) + 1);
 
-        YearMonth targetMonth = startMonth.plusMonths(
-                intervalIndex * interval);
+        YearMonth targetMonth = startMonth.plusMonths(intervalIndex * interval);
 
-        LocalDate candidate = targetMonth.atDay(
-                Math.min(configuredDay, targetMonth.lengthOfMonth()));
+        LocalDate candidate = targetMonth.atDay(Math.min(configuredDay, targetMonth.lengthOfMonth()));
 
         // Respetar el inicio de la regla.
         if (candidate.isBefore(startDate)) {
             targetMonth = targetMonth.plusMonths(interval);
-
-            candidate = targetMonth.atDay(
-                    Math.min(configuredDay, targetMonth.lengthOfMonth()));
+            candidate = targetMonth.atDay(Math.min(configuredDay, targetMonth.lengthOfMonth()));
         }
 
         // No generar fechas posteriores al final de la regla.

@@ -668,7 +668,7 @@ class TaskRecurrenceServiceTest {
                 new Short[] { (short) 1 },
                 null,
                 60,
-                30);
+                60);
 
         when(recurrenceRuleRepository
                 .findByActiveTrueAndNextOccurrenceAtLessThanEqual(any()))
