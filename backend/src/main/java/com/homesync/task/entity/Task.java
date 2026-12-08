@@ -113,4 +113,9 @@ public class Task {
         this.updatedAt = now;
     }
 
+    public void markRecurring(boolean recurring) {
+        this.recurring = recurring;
+        this.updatedAt = OffsetDateTime.now(DEFAULT_ZONE);
+    }
+
 }

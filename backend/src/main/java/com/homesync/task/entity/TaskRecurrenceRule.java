@@ -114,34 +114,24 @@ public class TaskRecurrenceRule {
         this.endDate = endDate;
         this.startTime = startTime;
         this.dueTime = dueTime;
-        this.daysOfWeek = daysOfWeek == null ? null : daysOfWeek.clone();
-        this.dayOfMonth = dayOfMonth;
+
+        this.daysOfWeek = frequency == TaskRecurrenceFrequency.WEEKLY
+                ? daysOfWeek.clone()
+                : null;
+
+        this.dayOfMonth = frequency == TaskRecurrenceFrequency.MONTHLY
+                ? dayOfMonth
+                : null;
+
         this.durationMinutes = durationMinutes;
         this.generationLeadDays = generationLeadDays;
 
-        LocalDate firstOccurrenceDate = startDate;
-
-        if (frequency == TaskRecurrenceFrequency.MONTHLY) {
-            YearMonth startMonth = YearMonth.from(startDate);
-
-            int configuredDay = dayOfMonth;
-
-            LocalDate candidate = startMonth.atDay(
-                    Math.min(configuredDay, startMonth.lengthOfMonth()));
-
-            if (candidate.isBefore(startDate)) {
-                candidate = startMonth.plusMonths(intervalValue).atDay(
-                        Math.min(
-                                configuredDay,
-                                startMonth.plusMonths(intervalValue).lengthOfMonth()));
-            }
-
-            firstOccurrenceDate = candidate;
-        }
-
-        this.nextOccurrenceAt = firstOccurrenceDate.atTime(startTime)
-                .atZone(DEFAULT_ZONE)
-                .toOffsetDateTime();
+        this.nextOccurrenceAt = calculateFirstOccurrence(
+                frequency,
+                intervalValue,
+                startDate,
+                startTime,
+                dayOfMonth);
 
         this.active = true;
         this.createdAt = now;
@@ -221,6 +211,93 @@ public class TaskRecurrenceRule {
             throw new IllegalArgumentException(
                     "Selecciona un día del mes entre 1 y 31.");
         }
+    }
+
+    public void updateConfiguration(
+            TaskRecurrenceFrequency frequency,
+            int intervalValue,
+            LocalDate startDate,
+            LocalDate endDate,
+            LocalTime startTime,
+            LocalTime dueTime,
+            Short[] daysOfWeek,
+            Short dayOfMonth,
+            int durationMinutes,
+            int generationLeadDays) {
+
+        validate(
+                frequency,
+                intervalValue,
+                startDate,
+                endDate,
+                startTime,
+                dueTime,
+                daysOfWeek,
+                dayOfMonth,
+                durationMinutes,
+                generationLeadDays);
+
+        this.frequency = frequency;
+        this.intervalValue = intervalValue;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.startTime = startTime;
+        this.dueTime = dueTime;
+
+        this.daysOfWeek = frequency == TaskRecurrenceFrequency.WEEKLY
+                ? daysOfWeek.clone()
+                : null;
+
+        this.dayOfMonth = frequency == TaskRecurrenceFrequency.MONTHLY
+                ? dayOfMonth
+                : null;
+
+        this.durationMinutes = durationMinutes;
+        this.generationLeadDays = generationLeadDays;
+
+        this.nextOccurrenceAt = calculateFirstOccurrence(
+                frequency,
+                intervalValue,
+                startDate,
+                startTime,
+                dayOfMonth);
+
+        this.updatedAt = OffsetDateTime.now(DEFAULT_ZONE);
+    }
+
+    public void activate() {
+        this.active = true;
+        this.updatedAt = OffsetDateTime.now(DEFAULT_ZONE);
+    }
+
+    private static OffsetDateTime calculateFirstOccurrence(
+            TaskRecurrenceFrequency frequency,
+            int intervalValue,
+            LocalDate startDate,
+            LocalTime startTime,
+            Short dayOfMonth) {
+
+        LocalDate firstDate = startDate;
+
+        if (frequency == TaskRecurrenceFrequency.MONTHLY) {
+            YearMonth startMonth = YearMonth.from(startDate);
+            int configuredDay = dayOfMonth;
+
+            LocalDate candidate = startMonth.atDay(
+                    Math.min(configuredDay, startMonth.lengthOfMonth()));
+
+            if (candidate.isBefore(startDate)) {
+                YearMonth nextMonth = startMonth.plusMonths(intervalValue);
+                candidate = nextMonth.atDay(
+                        Math.min(configuredDay, nextMonth.lengthOfMonth()));
+            }
+
+            firstDate = candidate;
+        }
+
+        return firstDate.atTime(startTime)
+                .atZone(DEFAULT_ZONE)
+                .toOffsetDateTime();
     }
 
 }
