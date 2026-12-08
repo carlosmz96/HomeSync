@@ -25,9 +25,6 @@ public record CreateTaskRecurrenceRequest(
         @NotNull(message = "La hora de inicio es obligatoria.")
         LocalTime startTime,
 
-        @NotNull(message = "La hora de vencimiento es obligatoria.")
-        LocalTime dueTime,
-
         Short[] daysOfWeek,
 
         @Min(1)

@@ -289,7 +289,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 null,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,
@@ -311,7 +310,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 startDate.plusDays(3),
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,
@@ -359,7 +357,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 startDate.plusWeeks(2),
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 new Short[] { (short) 1 },
                 null,
                 60,
@@ -397,7 +394,7 @@ class TaskRecurrenceServiceTest {
         for (TaskOccurrence occurrence : captor.getAllValues()) {
             assertEquals(
                     DayOfWeek.MONDAY,
-                    occurrence.getDueAt()
+                    occurrence.getStartsAt()
                             .atZoneSameInstant(DEFAULT_ZONE)
                             .getDayOfWeek());
         }
@@ -421,7 +418,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 endDate,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 (short) 31,
                 60,
@@ -458,7 +454,7 @@ class TaskRecurrenceServiceTest {
 
         List<LocalDate> generatedDates = captor.getAllValues()
                 .stream()
-                .map(occurrence -> occurrence.getDueAt()
+                .map(occurrence -> occurrence.getStartsAt()
                         .atZoneSameInstant(DEFAULT_ZONE)
                         .toLocalDate())
                 .toList();
@@ -491,7 +487,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 endDate,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 (short) 15,
                 60,
@@ -528,7 +523,7 @@ class TaskRecurrenceServiceTest {
 
         List<LocalDate> generatedDates = captor.getAllValues()
                 .stream()
-                .map(occurrence -> occurrence.getDueAt()
+                .map(occurrence -> occurrence.getStartsAt()
                         .atZoneSameInstant(DEFAULT_ZONE)
                         .toLocalDate())
                 .toList();
@@ -557,7 +552,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 endDate,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,
@@ -593,7 +587,7 @@ class TaskRecurrenceServiceTest {
         verify(occurrenceRepository, times(2)).save(captor.capture());
 
         for (TaskOccurrence occurrence : captor.getAllValues()) {
-            LocalDate occurrenceDate = occurrence.getDueAt()
+            LocalDate occurrenceDate = occurrence.getStartsAt()
                     .atZoneSameInstant(DEFAULT_ZONE)
                     .toLocalDate();
 
@@ -615,7 +609,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 endDate,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,
@@ -664,7 +657,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 endDate,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 new Short[] { (short) 1 },
                 null,
                 60,
@@ -701,7 +693,7 @@ class TaskRecurrenceServiceTest {
 
         List<LocalDate> generatedDates = captor.getAllValues()
                 .stream()
-                .map(occurrence -> occurrence.getDueAt()
+                .map(occurrence -> occurrence.getStartsAt()
                         .atZoneSameInstant(DEFAULT_ZONE)
                         .toLocalDate())
                 .toList();
@@ -725,7 +717,6 @@ class TaskRecurrenceServiceTest {
                 startDate,
                 today,
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,
@@ -782,7 +773,6 @@ class TaskRecurrenceServiceTest {
                 today.minusDays(10),
                 today.minusDays(1),
                 LocalTime.of(9, 0),
-                LocalTime.of(10, 0),
                 null,
                 null,
                 60,

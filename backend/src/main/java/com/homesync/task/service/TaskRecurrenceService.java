@@ -79,28 +79,29 @@ public class TaskRecurrenceService {
                 continue;
             }
 
-            generated += generateForRule(rule, generationLimit);
+            generated += generateForRule(rule, task, generationLimit);
         }
 
         return generated;
     }
 
-    private int generateForRule(TaskRecurrenceRule rule, OffsetDateTime generationLimit) {
+    private int generateForRule(
+            TaskRecurrenceRule rule,
+            Task task,
+            OffsetDateTime generationLimit) {
+
         int generated = 0;
         LocalDate today = LocalDate.now(DEFAULT_ZONE);
 
-        // Si la regla terminó antes de hoy, no hay ocurrencias que generar.
+        // Si la regla terminó antes de hoy, la desactivamos.
         if (rule.getEndDate() != null && rule.getEndDate().isBefore(today)) {
-            rule.deactivate();
+            deactivateRule(rule, task);
             return generated;
         }
 
         OffsetDateTime nextOccurrenceAt = rule.getNextOccurrenceAt();
 
-        /*
-         * Saltar las fechas históricas antes de generar ocurrencias. Se conserva el
-         * patrón de recurrencia configurado.
-         */
+        // Saltar fechas históricas conservando el patrón de recurrencia.
         while (nextOccurrenceAt.atZoneSameInstant(DEFAULT_ZONE)
                 .toLocalDate().isBefore(today)) {
 
@@ -111,7 +112,7 @@ public class TaskRecurrenceService {
             LocalDate nextDate = calculateNextDate(rule, pastDate);
 
             if (nextDate == null) {
-                rule.deactivate();
+                deactivateRule(rule, task);
                 return generated;
             }
 
@@ -125,13 +126,15 @@ public class TaskRecurrenceService {
 
         // Generar únicamente dentro del horizonte permitido.
         while (!nextOccurrenceAt.isAfter(generationLimit)) {
+
             LocalDate occurrenceDate = nextOccurrenceAt
                     .atZoneSameInstant(DEFAULT_ZONE)
                     .toLocalDate();
 
             if (rule.getEndDate() != null
                     && occurrenceDate.isAfter(rule.getEndDate())) {
-                rule.deactivate();
+
+                deactivateRule(rule, task);
                 break;
             }
 
@@ -140,12 +143,10 @@ public class TaskRecurrenceService {
                     .atZone(DEFAULT_ZONE)
                     .toOffsetDateTime();
 
-            OffsetDateTime dueAt = occurrenceDate
-                    .atTime(rule.getDueTime())
-                    .atZone(DEFAULT_ZONE)
-                    .toOffsetDateTime();
+            OffsetDateTime dueAt = startsAt.plusMinutes(rule.getDurationMinutes());
 
             if (!occurrenceRepository.existsByTaskIdAndDueAt(rule.getTaskId(), dueAt)) {
+
                 TaskOccurrence occurrence = new TaskOccurrence(
                         UUID.randomUUID(),
                         rule.getHouseholdId(),
@@ -161,7 +162,7 @@ public class TaskRecurrenceService {
             LocalDate nextDate = calculateNextDate(rule, occurrenceDate);
 
             if (nextDate == null) {
-                rule.deactivate();
+                deactivateRule(rule, task);
                 break;
             }
 
@@ -174,6 +175,11 @@ public class TaskRecurrenceService {
         }
 
         return generated;
+    }
+
+    private void deactivateRule(TaskRecurrenceRule rule, Task task) {
+        rule.deactivate();
+        task.markRecurring(false);
     }
 
     private void copyDefaultAssignments(TaskRecurrenceRule rule, TaskOccurrence occurrence) {

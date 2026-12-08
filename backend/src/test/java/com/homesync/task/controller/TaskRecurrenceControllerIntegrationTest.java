@@ -145,7 +145,6 @@ class TaskRecurrenceControllerIntegrationTest {
                             "intervalValue": 1,
                             "startDate": "2027-01-10",
                             "startTime": "09:00:00",
-                            "dueTime": "10:00:00",
                             "durationMinutes": 60,
                             "generationLeadDays": 7
                         }
@@ -264,7 +263,6 @@ class TaskRecurrenceControllerIntegrationTest {
                     "intervalValue": 1,
                     "startDate": "2027-01-10",
                     "startTime": "09:00:00",
-                    "dueTime": "10:00:00",
                     "durationMinutes": 60,
                     "generationLeadDays": 7
                 }
@@ -278,7 +276,6 @@ class TaskRecurrenceControllerIntegrationTest {
                     "intervalValue": 1,
                     "startDate": "2027-01-10",
                     "startTime": "09:00:00",
-                    "dueTime": "10:00:00",
                     "daysOfWeek": [1, 3, 5],
                     "durationMinutes": 60,
                     "generationLeadDays": 7

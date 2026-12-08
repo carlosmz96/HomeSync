@@ -1,10 +1,13 @@
 package com.homesync.task.entity;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -58,9 +61,6 @@ public class TaskRecurrenceRule {
     @Column(name = "start_time", nullable = false)
     private LocalTime startTime;
 
-    @Column(name = "due_time", nullable = false)
-    private LocalTime dueTime;
-
     @Column(name = "days_of_week", columnDefinition = "smallint[]")
     private Short[] daysOfWeek;
 
@@ -85,7 +85,6 @@ public class TaskRecurrenceRule {
             LocalDate startDate,
             LocalDate endDate,
             LocalTime startTime,
-            LocalTime dueTime,
             Short[] daysOfWeek,
             Short dayOfMonth,
             int durationMinutes,
@@ -97,7 +96,6 @@ public class TaskRecurrenceRule {
                 startDate,
                 endDate,
                 startTime,
-                dueTime,
                 daysOfWeek,
                 dayOfMonth,
                 durationMinutes,
@@ -113,7 +111,6 @@ public class TaskRecurrenceRule {
         this.startDate = startDate;
         this.endDate = endDate;
         this.startTime = startTime;
-        this.dueTime = dueTime;
 
         this.daysOfWeek = frequency == TaskRecurrenceFrequency.WEEKLY
                 ? daysOfWeek.clone()
@@ -131,6 +128,7 @@ public class TaskRecurrenceRule {
                 intervalValue,
                 startDate,
                 startTime,
+                daysOfWeek,
                 dayOfMonth);
 
         this.active = true;
@@ -154,16 +152,14 @@ public class TaskRecurrenceRule {
             LocalDate startDate,
             LocalDate endDate,
             LocalTime startTime,
-            LocalTime dueTime,
             Short[] daysOfWeek,
             Short dayOfMonth,
             int durationMinutes,
             int generationLeadDays) {
 
-        if (frequency == null || startDate == null
-                || startTime == null || dueTime == null) {
+        if (frequency == null || startDate == null || startTime == null) {
             throw new IllegalArgumentException(
-                    "La frecuencia, fecha inicial y horas son obligatorias.");
+                    "La frecuencia, fecha inicial y hora de inicio son obligatorias.");
         }
 
         if (intervalValue < 1) {
@@ -174,11 +170,6 @@ public class TaskRecurrenceRule {
         if (endDate != null && endDate.isBefore(startDate)) {
             throw new IllegalArgumentException(
                     "La fecha final no puede preceder a la fecha inicial.");
-        }
-
-        if (!dueTime.isAfter(startTime)) {
-            throw new IllegalArgumentException(
-                    "La hora de vencimiento debe ser posterior a la de inicio.");
         }
 
         if (durationMinutes < 1) {
@@ -219,7 +210,6 @@ public class TaskRecurrenceRule {
             LocalDate startDate,
             LocalDate endDate,
             LocalTime startTime,
-            LocalTime dueTime,
             Short[] daysOfWeek,
             Short dayOfMonth,
             int durationMinutes,
@@ -231,7 +221,6 @@ public class TaskRecurrenceRule {
                 startDate,
                 endDate,
                 startTime,
-                dueTime,
                 daysOfWeek,
                 dayOfMonth,
                 durationMinutes,
@@ -242,7 +231,6 @@ public class TaskRecurrenceRule {
         this.startDate = startDate;
         this.endDate = endDate;
         this.startTime = startTime;
-        this.dueTime = dueTime;
 
         this.daysOfWeek = frequency == TaskRecurrenceFrequency.WEEKLY
                 ? daysOfWeek.clone()
@@ -260,6 +248,7 @@ public class TaskRecurrenceRule {
                 intervalValue,
                 startDate,
                 startTime,
+                daysOfWeek,
                 dayOfMonth);
 
         this.updatedAt = OffsetDateTime.now(DEFAULT_ZONE);
@@ -275,11 +264,18 @@ public class TaskRecurrenceRule {
             int intervalValue,
             LocalDate startDate,
             LocalTime startTime,
+            Short[] daysOfWeek,
             Short dayOfMonth) {
 
         LocalDate firstDate = startDate;
 
-        if (frequency == TaskRecurrenceFrequency.MONTHLY) {
+        if (frequency == TaskRecurrenceFrequency.WEEKLY) {
+            firstDate = calculateFirstWeeklyDate(
+                    startDate,
+                    intervalValue,
+                    daysOfWeek);
+
+        } else if (frequency == TaskRecurrenceFrequency.MONTHLY) {
             YearMonth startMonth = YearMonth.from(startDate);
             int configuredDay = dayOfMonth;
 
@@ -298,6 +294,34 @@ public class TaskRecurrenceRule {
         return firstDate.atTime(startTime)
                 .atZone(DEFAULT_ZONE)
                 .toOffsetDateTime();
+    }
+
+    private static LocalDate calculateFirstWeeklyDate(
+            LocalDate startDate,
+            int intervalValue,
+            Short[] daysOfWeek) {
+
+        LocalDate anchorWeek = startDate.with(DayOfWeek.MONDAY);
+        LocalDate candidate = startDate;
+
+        while (true) {
+            long weeksBetween = ChronoUnit.WEEKS.between(
+                    anchorWeek,
+                    candidate.with(DayOfWeek.MONDAY));
+
+            boolean validInterval = weeksBetween % intervalValue == 0;
+
+            int currentDayOfWeek = candidate.getDayOfWeek().getValue();
+
+            boolean validDay = Arrays.stream(daysOfWeek)
+                    .anyMatch(day -> day == currentDayOfWeek);
+
+            if (validInterval && validDay) {
+                return candidate;
+            }
+
+            candidate = candidate.plusDays(1);
+        }
     }
 
 }
