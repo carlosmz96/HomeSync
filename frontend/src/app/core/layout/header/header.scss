@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  height: var(--hs-header-height);
+  padding: 0 32px;
+  background: var(--hs-surface);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.header-title {
+  margin: 0;
+  color: var(--hs-text);
+  font-size: 16px;
+  font-weight: 500;
+}

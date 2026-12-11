@@ -1,8 +1,8 @@
 @import 'primeicons/primeicons.css';
 
-:root {
-  font-family: Arial, Helvetica, sans-serif;
-}
+// --------------------------------------
+// Tipografia
+// --------------------------------------
 
 html,
 body {
@@ -11,7 +11,54 @@ body {
 }
 
 body {
-  min-height: 100vh;
-  background: var(--p-surface-0);
-  color: var(--p-text-color);
+  font-family: 'Inter', sans-serif;
+  color: var(--hs-text);
+  background: var(--hs-background);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+// --------------------------------------
+// Design Tokens
+// --------------------------------------
+
+:root {
+  // Brand
+  --hs-primary: #49664f;
+  --hs-primary-hover: #3d5843;
+  --hs-primary-soft: #e7eee5;
+
+  // Backgrounds
+  --hs-background: #f7f7f2;
+  --hs-surface: #ffffff;
+  --hs-surface-muted: #f0f0e9;
+
+  // Text
+  --hs-text: #292e29;
+  --hs-text-secondary: #73786f;
+  --hs-text-disabled: #a5a89f;
+
+  // Borders
+  --hs-border: #e7e7df;
+
+  // Feedback
+  --hs-success: #54815c;
+  --hs-warning: #b98535;
+  --hs-danger: #b85c55;
+
+  // Radius
+  --hs-radius-sm: 8px;
+  --hs-radius-md: 12px;
+  --hs-radius-lg: 16px;
+  --hs-radius-xl: 20px;
+
+  // Layout
+  --hs-sidebar-width: 240px;
+  --hs-header-height: 68px;
+  --hs-content-max-width: 1200px;
+
+  // Shadows
+  --hs-shadow-card: 0 2px 8px rgba(35, 45, 35, 0.04);
 }

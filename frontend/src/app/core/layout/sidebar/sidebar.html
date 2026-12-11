@@ -1,0 +1,30 @@
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-icon">
+      <i class="pi pi-home"></i>
+    </span>
+    <span class="brand-name">HomeSync</span>
+  </div>
+
+  <nav class="navigation" aria-label="Navegación principal">
+    <a routerLink="/inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      <i class="pi pi-home"></i>
+      <span>Inicio</span>
+    </a>
+
+    <a routerLink="/tareas" routerLinkActive="active">
+      <i class="pi pi-check-square"></i>
+      <span>Tareas</span>
+    </a>
+
+    <a routerLink="/compras" routerLinkActive="active">
+      <i class="pi pi-shopping-cart"></i>
+      <span>Compra</span>
+    </a>
+
+    <a routerLink="/agenda" routerLinkActive="active">
+      <i class="pi pi-calendar"></i>
+      <span>Agenda</span>
+    </a>
+  </nav>
+</aside>

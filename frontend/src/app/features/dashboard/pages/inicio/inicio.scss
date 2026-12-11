@@ -1,0 +1,170 @@
+:host {
+  display: block;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.welcome {
+  h1 {
+    margin: 0;
+    color: var(--hs-text);
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.7px;
+  }
+
+  p {
+    margin: 8px 0 0;
+    color: var(--hs-text-secondary);
+    font-size: 14px;
+  }
+}
+
+.overview,
+.content-grid {
+  h2 {
+    margin: 0;
+    color: var(--hs-text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.summary-card,
+.content-card {
+  background: var(--hs-surface);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-lg);
+  box-shadow: var(--hs-shadow-card);
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+
+  strong {
+    display: block;
+    margin-top: 6px;
+    color: var(--hs-text);
+    font-size: 24px;
+  }
+}
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hs-radius-md);
+  font-size: 20px;
+}
+
+.tasks-icon,
+.shopping-icon {
+  background: var(--hs-primary-soft);
+  color: var(--hs-primary);
+}
+
+.card-label,
+.card-description {
+  display: block;
+}
+
+.card-label {
+  color: var(--hs-text-secondary);
+  font-size: 13px;
+}
+
+.card-description {
+  margin-top: 4px;
+  color: var(--hs-text-secondary);
+  font-size: 12px;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.content-card {
+  min-height: 220px;
+  padding: 20px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  i {
+    color: var(--hs-text-secondary);
+    font-size: 17px;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  text-align: center;
+
+  > i {
+    color: var(--hs-primary);
+    font-size: 24px;
+  }
+
+  p {
+    margin: 12px 0 4px;
+    color: var(--hs-text);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  span {
+    color: var(--hs-text-secondary);
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    gap: 24px;
+  }
+
+  .welcome h1 {
+    font-size: 23px;
+  }
+
+  .summary-grid,
+  .content-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .summary-card {
+    padding: 16px;
+  }
+
+  .content-card {
+    min-height: 190px;
+    padding: 16px;
+  }
+}
