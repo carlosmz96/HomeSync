@@ -1,8 +1,11 @@
 package com.homesync.identity.controller;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -14,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.homesync.identity.entity.User;
@@ -21,6 +25,7 @@ import com.homesync.identity.entity.UserStatus;
 import com.homesync.identity.repository.UserRepository;
 import com.homesync.shared.security.JwtService;
 
+import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
 
 @SpringBootTest
@@ -37,16 +42,19 @@ class AuthControllerIntegrationTest {
     @Test
     void register_shouldReturnCreated() throws Exception {
         String email = UUID.randomUUID() + "@homesync.test";
+        Cookie csrfCookie = obtainCsrfCookie();
 
-        mockMvc.perform(post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {
-                            "email": "%s",
-                            "password": "StrongPassword123!",
-                            "displayName": "Carlos"
-                        }
-                        """.formatted(email)))
+        mockMvc.perform(withCsrf(
+                post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "email": "%s",
+                                    "password": "StrongPassword123!",
+                                    "displayName": "Carlos"
+                                }
+                                """.formatted(email)),
+                csrfCookie))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.displayName").value("Carlos"))
@@ -55,7 +63,9 @@ class AuthControllerIntegrationTest {
 
     @Test
     void register_shouldReturnBadRequest_whenRequestIsInvalid() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/register")
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -63,30 +73,40 @@ class AuthControllerIntegrationTest {
                             "password": "123",
                             "displayName": ""
                         }
-                        """))
+                        """),
+                csrfCookie))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Error de validación"));
     }
 
     @Test
-    void login_shouldReturnToken_whenCredentialsAreValid() throws Exception {
+    void login_shouldReturnTokenAndRefreshCookie_whenCredentialsAreValid() throws Exception {
         String email = UUID.randomUUID() + "@homesync.test";
         String password = "StrongPassword123!";
 
         createUser(email, password, UserStatus.ACTIVE);
 
-        mockMvc.perform(post("/api/v1/auth/login")
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
                             "email": "%s",
                             "password": "%s"
                         }
-                        """.formatted(email, password)))
+                        """.formatted(email, password)), csrfCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.email").value(email));
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().string(
+                        "Set-Cookie",
+                        org.hamcrest.Matchers.allOf(
+                                org.hamcrest.Matchers.containsString("refreshToken="),
+                                org.hamcrest.Matchers.containsString("HttpOnly"),
+                                org.hamcrest.Matchers.containsString("Path=/api/v1/auth"))));
     }
 
     @Test
@@ -118,6 +138,175 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void refresh_shouldReturnNewAccessTokenAndRotateCookie_whenTokenIsValid() throws Exception {
+        String email = UUID.randomUUID() + "@homesync.test";
+        String password = "StrongPassword123!";
+
+        createUser(email, password, UserStatus.ACTIVE);
+
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        var loginResult = mockMvc.perform(withCsrf(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "email": "%s",
+                            "password": "%s"
+                        }
+                        """.formatted(email, password)), csrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie originalCookie = loginResult.getResponse().getCookie("refreshToken");
+
+        assertNotNull(originalCookie);
+
+        Cookie newCsrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/refresh")
+                .cookie(originalCookie), newCsrfCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(header().string(
+                        "Set-Cookie",
+                        org.hamcrest.Matchers.containsString("HttpOnly")));
+    }
+
+    @Test
+    void refresh_shouldReturnUnauthorized_whenCookieIsMissing() throws Exception {
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/refresh"), csrfCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(
+                        "Set-Cookie",
+                        org.hamcrest.Matchers.containsString("Max-Age=0")));
+    }
+
+    @Test
+    void logout_shouldRevokeRefreshTokenAndClearCookie() throws Exception {
+        String email = UUID.randomUUID() + "@homesync.test";
+        String password = "StrongPassword123!";
+
+        createUser(email, password, UserStatus.ACTIVE);
+
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        var loginResult = mockMvc.perform(withCsrf(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "email": "%s",
+                            "password": "%s"
+                        }
+                        """.formatted(email, password)), csrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie refreshCookie = loginResult.getResponse().getCookie("refreshToken");
+
+        assertNotNull(refreshCookie);
+
+        Cookie newCsrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/logout")
+                .cookie(refreshCookie), newCsrfCookie))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(
+                        "Set-Cookie",
+                        org.hamcrest.Matchers.containsString("Max-Age=0")));
+
+        Cookie afterLogoutCsrf = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(
+                post("/api/v1/auth/refresh").cookie(refreshCookie),
+                afterLogoutCsrf))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logout_shouldReturnNoContent_whenCookieIsMissing() throws Exception {
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        mockMvc.perform(withCsrf(post("/api/v1/auth/logout"), csrfCookie))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void refresh_shouldRevokeTokenFamily_whenPreviousTokenIsReused() throws Exception {
+        String email = UUID.randomUUID() + "@homesync.test";
+        String password = "StrongPassword123!";
+
+        createUser(email, password, UserStatus.ACTIVE);
+
+        Cookie csrfCookie = obtainCsrfCookie();
+
+        var loginResult = mockMvc.perform(withCsrf(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "email": "%s",
+                            "password": "%s"
+                        }
+                        """.formatted(email, password)), csrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie originalCookie = loginResult.getResponse().getCookie("refreshToken");
+        assertNotNull(originalCookie);
+
+        Cookie newCsrfCookie = obtainCsrfCookie();
+
+        var refreshResult = mockMvc.perform(withCsrf(
+                post("/api/v1/auth/refresh").cookie(originalCookie),
+                newCsrfCookie))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie replacementCookie = refreshResult.getResponse().getCookie("refreshToken");
+        assertNotNull(replacementCookie);
+
+        // Reutilizamos el token anterior.
+        mockMvc.perform(withCsrf(
+                post("/api/v1/auth/refresh").cookie(originalCookie),
+                newCsrfCookie))
+                .andExpect(status().isUnauthorized());
+
+        // El token nuevo también debe haber quedado revocado.
+        mockMvc.perform(withCsrf(
+                post("/api/v1/auth/refresh").cookie(replacementCookie),
+                newCsrfCookie))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void login_shouldReturnForbidden_withoutCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "email": "test@homesync.test",
+                            "password": "StrongPassword123!"
+                        }
+                        """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void refresh_shouldReturnForbidden_withoutCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                .cookie(new Cookie("refreshToken", "fake-refresh-token")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void logout_shouldReturnForbidden_withoutCsrfToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                .cookie(new Cookie("refreshToken", "fake-refresh-token")))
+                .andExpect(status().isForbidden());
+    }
+
     private User createUser(String email, String password, UserStatus status) {
         OffsetDateTime now = OffsetDateTime.now();
 
@@ -132,6 +321,24 @@ class AuthControllerIntegrationTest {
                 now);
 
         return userRepository.save(user);
+    }
+
+    private Cookie obtainCsrfCookie() throws Exception {
+        var result = mockMvc.perform(get("/api/v1/auth/csrf"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+
+        Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
+
+        assertNotNull(csrfCookie, "La cookie CSRF debería existir");
+
+        return csrfCookie;
+    }
+
+    private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request, Cookie csrfCookie) {
+        return request
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfCookie.getValue());
     }
 
 }

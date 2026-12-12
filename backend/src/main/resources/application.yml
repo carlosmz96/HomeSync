@@ -35,6 +35,13 @@ spring:
           writetimeout: 5000
 
 homesync:
+  auth:
+    cookie:
+      secure: ${HOMESYNC_COOKIE_SECURE:false}
+      same-site: ${HOMESYNC_COOKIE_SAME_SITE:Lax}
+      path: /api/v1/auth
+      refresh-token-validity: 30d
+
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
