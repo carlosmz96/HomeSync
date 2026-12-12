@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../../data-access/services/auth.service';
+import { AuthStateService } from '../../data-access/services/auth-state.service';
 
 @Component({
   selector: 'app-login',
@@ -15,6 +16,8 @@ import { AuthService } from '../../data-access/services/auth.service';
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly authState = inject(AuthStateService);
+  private readonly router = inject(Router);
 
   loading = false;
   errorMessage = '';
@@ -35,13 +38,16 @@ export class LoginComponent {
 
     this.authService.login(this.form.getRawValue()).subscribe({
       next: (response) => {
+        this.authState.setSession(response);
         this.loading = false;
 
-        // La gestión de sesión se implementará posteriormente.
-        console.info('Login correcto', response);
+        console.log(response);
+
+        this.router.navigate(['/inicio']);
       },
       error: (error: HttpErrorResponse) => {
         this.loading = false;
+        console.log(error);
 
         switch (error.status) {
           case 401:

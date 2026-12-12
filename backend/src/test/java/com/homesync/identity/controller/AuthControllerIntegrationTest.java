@@ -16,9 +16,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.FilterChainProxy;
-import org.springframework.security.web.csrf.CsrfFilter;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,8 +33,6 @@ import lombok.RequiredArgsConstructor;
 @Transactional
 @RequiredArgsConstructor(onConstructor_ = @Autowired)
 class AuthControllerIntegrationTest {
-
-    private final FilterChainProxy filterChainProxy;
 
     private final MockMvc mockMvc;
     private final UserRepository userRepository;
@@ -310,32 +305,6 @@ class AuthControllerIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/logout")
                 .cookie(new Cookie("refreshToken", "fake-refresh-token")))
                 .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void shouldInspectSecurityConfiguration() throws Exception {
-        var csrfFilter = filterChainProxy.getFilterChains().stream()
-                .flatMap(chain -> chain.getFilters().stream())
-                .filter(CsrfFilter.class::isInstance)
-                .map(CsrfFilter.class::cast)
-                .findFirst()
-                .orElseThrow();
-
-        Object repository = ReflectionTestUtils.getField(
-                csrfFilter, "tokenRepository");
-
-        System.out.println("Repository: " + repository.getClass().getName());
-
-        var result = mockMvc.perform(get("/api/v1/auth/csrf"))
-                .andReturn();
-
-        System.out.println("=== CSRF ENDPOINT ===");
-        System.out.println("Status: " + result.getResponse().getStatus());
-        System.out.println("Headers: " + result.getResponse().getHeaderNames());
-        System.out.println("Set-Cookie: " + result.getResponse().getHeaders("Set-Cookie"));
-        System.out.println("Cookies: " + result.getResponse().getCookies().length);
-
-        result.getResponse().getCookie("XSRF-TOKEN");
     }
 
     private User createUser(String email, String password, UserStatus status) {
