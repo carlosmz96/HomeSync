@@ -1,15 +1,19 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { switchMap, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 
 import { API_CONFIG } from '../config/api.config';
 import { CsrfService } from '../services/csrf.service';
+import { TokenRefreshService } from '../services/token-refresh.service';
+import { AuthStateService } from '../../features/auth/data-access/services/auth-state.service';
 
 const CSRF_HEADER = 'X-XSRF-TOKEN';
 const UNSAFE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const csrfService = inject(CsrfService);
+  const authState = inject(AuthStateService);
+  const tokenRefreshService = inject(TokenRefreshService);
 
   const apiUrl = new URL(API_CONFIG.baseUrl);
   const requestUrl = new URL(req.url, apiUrl.origin);
@@ -23,17 +27,46 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  // Todas las peticiones a nuestra API pueden necesitar cookies.
+  const isAuthEndpoint = requestUrl.pathname.startsWith(`${apiUrl.pathname}/auth/`);
+
+  const accessToken = authState.session()?.accessToken;
+
   const credentialedRequest = req.clone({
     withCredentials: true,
+    ...(accessToken && !isAuthEndpoint
+      ? {
+          setHeaders: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      : {}),
   });
 
-  // Los métodos seguros no necesitan cabecera CSRF.
+  const sendRequest = (preparedRequest: typeof credentialedRequest) =>
+    next(preparedRequest).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status !== 401 || !accessToken || isAuthEndpoint) {
+          return throwError(() => error);
+        }
+
+        return tokenRefreshService.refresh().pipe(
+          switchMap((response) =>
+            next(
+              preparedRequest.clone({
+                setHeaders: {
+                  Authorization: `Bearer ${response.accessToken}`,
+                },
+              }),
+            ),
+          ),
+        );
+      }),
+    );
+
   if (!UNSAFE_METHODS.includes(req.method)) {
-    return next(credentialedRequest);
+    return sendRequest(credentialedRequest);
   }
 
-  // Inicializamos CSRF antes de ejecutar la operación.
   return csrfService.initialize().pipe(
     switchMap(() => {
       const csrfToken = csrfService.getToken();
@@ -42,7 +75,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => new Error('No se ha podido obtener el token CSRF.'));
       }
 
-      return next(
+      return sendRequest(
         credentialedRequest.clone({
           setHeaders: {
             [CSRF_HEADER]: csrfToken,
