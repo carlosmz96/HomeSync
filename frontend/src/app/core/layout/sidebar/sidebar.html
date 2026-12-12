@@ -1,10 +1,5 @@
 <aside class="sidebar">
-  <div class="brand">
-    <span class="brand-icon">
-      <i class="pi pi-home"></i>
-    </span>
-    <span class="brand-name">HomeSync</span>
-  </div>
+  <div class="brand"><span>Home</span><span class="brand-secondary">Sync</span></div>
 
   <nav class="navigation" aria-label="Navegación principal">
     <a routerLink="/inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
@@ -26,5 +21,49 @@
       <i class="pi pi-calendar"></i>
       <span>Agenda</span>
     </a>
+
+    <button
+      type="button"
+      class="account-trigger"
+      (click)="toggleAccountMenu()"
+      [attr.aria-expanded]="accountMenuOpen"
+      aria-label="Abrir menú de cuenta"
+    >
+      <i class="pi pi-user"></i>
+      <span>Cuenta</span>
+    </button>
   </nav>
+
+  @if (accountMenuOpen) {
+    <div class="account-menu">
+      <div class="account-menu-header">
+        <strong>{{ session()?.displayName }}</strong>
+        <span>Mi cuenta</span>
+      </div>
+
+      <button type="button" class="logout-button" (click)="logout()" [disabled]="loggingOut">
+        <i class="pi pi-sign-out"></i>
+        <span>{{ loggingOut ? 'Cerrando sesión...' : 'Cerrar sesión' }}</span>
+      </button>
+    </div>
+  }
+
+  <div class="sidebar-account">
+    <div class="account-info">
+      <i class="pi pi-user"></i>
+      <div class="account-details">
+        <span class="account-name">{{ session()?.displayName }}</span>
+        <span class="account-label">Mi cuenta</span>
+      </div>
+    </div>
+
+    @if (logoutError) {
+      <p class="logout-error" role="alert">{{ logoutError }}</p>
+    }
+
+    <button type="button" class="logout-button" (click)="logout()" [disabled]="loggingOut">
+      <i class="pi pi-sign-out"></i>
+      <span>{{ loggingOut ? 'Cerrando sesión...' : 'Cerrar sesión' }}</span>
+    </button>
+  </div>
 </aside>

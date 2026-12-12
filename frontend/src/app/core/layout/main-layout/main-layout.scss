@@ -10,32 +10,6 @@
   background-color: var(--hs-background);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 8px;
-}
-
-.brand-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--hs-radius-md);
-  background-color: var(--hs-primary-soft);
-  color: var(--hs-primary);
-  font-size: 18px;
-}
-
-.brand-name {
-  font-size: 20px;
-  font-weight: 650;
-  color: var(--hs-text);
-  letter-spacing: -0.5px;
-}
-
 .app-main {
   display: flex;
   flex-direction: column;
@@ -63,10 +37,6 @@
 
   .app-main {
     min-height: 100dvh;
-  }
-
-  .app-header {
-    padding: 0 16px;
   }
 
   .app-content {

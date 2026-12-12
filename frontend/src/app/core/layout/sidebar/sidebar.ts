@@ -1,5 +1,9 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { finalize } from 'rxjs';
+
+import { AuthService } from '../../../features/auth/data-access/services/auth.service';
+import { AuthStateService } from '../../../features/auth/data-access/services/auth-state.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -8,4 +12,44 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })
-export class SidebarComponent {}
+export class SidebarComponent {
+  private readonly authService = inject(AuthService);
+  private readonly authState = inject(AuthStateService);
+  private readonly router = inject(Router);
+
+  readonly session = this.authState.session;
+
+  loggingOut = false;
+  logoutError = '';
+
+  accountMenuOpen = false;
+
+  logout(): void {
+    if (this.loggingOut) {
+      return;
+    }
+
+    this.accountMenuOpen = false;
+    this.loggingOut = true;
+    this.logoutError = '';
+
+    this.authService
+      .logout()
+      .pipe(
+        finalize(() => {
+          this.authState.clearSession();
+          this.loggingOut = false;
+          this.router.navigate(['/login']);
+        }),
+      )
+      .subscribe({
+        error: () => {
+          this.logoutError = 'No se ha podido contactar con el servidor para revocar la sesión.';
+        },
+      });
+  }
+
+  toggleAccountMenu(): void {
+    this.accountMenuOpen = !this.accountMenuOpen;
+  }
+}

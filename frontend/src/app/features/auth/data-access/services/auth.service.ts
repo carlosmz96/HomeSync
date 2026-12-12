@@ -29,4 +29,8 @@ export class AuthService {
   verifyEmail(request: VerifyEmailRequest): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/verify-email`, request);
   }
+
+  logout(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/logout`, null);
+  }
 }
