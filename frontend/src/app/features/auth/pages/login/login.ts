@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../../data-access/services/auth.service';
@@ -18,6 +18,7 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly authState = inject(AuthStateService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   loading = false;
   errorMessage = '';
@@ -41,13 +42,13 @@ export class LoginComponent {
         this.authState.setSession(response);
         this.loading = false;
 
-        console.log(response);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const destination = this.getSafeReturnUrl(returnUrl);
 
-        this.router.navigate(['/inicio']);
+        this.router.navigateByUrl(destination);
       },
       error: (error: HttpErrorResponse) => {
         this.loading = false;
-        console.log(error);
 
         switch (error.status) {
           case 401:
@@ -65,5 +66,18 @@ export class LoginComponent {
         }
       },
     });
+  }
+
+  private getSafeReturnUrl(returnUrl: string | null): string {
+    if (
+      !returnUrl ||
+      !returnUrl.startsWith('/') ||
+      returnUrl.startsWith('//') ||
+      returnUrl.includes('\\')
+    ) {
+      return '/inicio';
+    }
+
+    return returnUrl;
   }
 }
