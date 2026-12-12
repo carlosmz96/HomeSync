@@ -1,0 +1,58 @@
+<div class="auth-page">
+  <div class="auth-brand"><span>Home</span><span class="brand-secondary">Sync</span></div>
+
+  <section class="auth-card">
+    <header>
+      <h1>¡Hola de nuevo!</h1>
+      <p>Nos alegra tenerte por aquí.</p>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="field">
+        <label for="email">Correo electrónico</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="tu@email.com"
+          autocomplete="email"
+        />
+
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small>Introduce un correo electrónico válido.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Tu contraseña"
+          autocomplete="current-password"
+        />
+
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small>La contraseña es obligatoria.</small>
+        }
+      </div>
+
+      @if (errorMessage) {
+        <p class="error-message" role="alert">
+          <i class="pi pi-exclamation-circle"></i>
+          {{ errorMessage }}
+        </p>
+      }
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Accediendo...' : 'Iniciar sesión' }}
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿Todavía no tienes cuenta?
+      <a routerLink="/registro">Crear una cuenta</a>
+    </p>
+  </section>
+</div>

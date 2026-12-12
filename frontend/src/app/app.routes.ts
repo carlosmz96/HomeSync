@@ -3,6 +3,20 @@ import { MainLayoutComponent } from './core/layout/main-layout/main-layout';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'registro',
+    loadComponent: () =>
+      import('./features/auth/pages/register/register').then((m) => m.RegisterComponent),
+  },
+  {
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./features/auth/pages/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
+  },
+  {
     path: '',
     component: MainLayoutComponent,
     children: [
