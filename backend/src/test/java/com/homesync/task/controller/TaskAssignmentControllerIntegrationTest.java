@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -56,6 +58,7 @@ class TaskAssignmentControllerIntegrationTest {
         mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
                 householdId, taskId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -81,6 +84,7 @@ class TaskAssignmentControllerIntegrationTest {
         mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
                 householdId, taskId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -95,6 +99,7 @@ class TaskAssignmentControllerIntegrationTest {
         mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
                 UUID.randomUUID(), UUID.randomUUID())
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -106,6 +111,7 @@ class TaskAssignmentControllerIntegrationTest {
 
     private UUID createHousehold(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -125,6 +131,7 @@ class TaskAssignmentControllerIntegrationTest {
     private UUID createTask(String token, UUID householdId) throws Exception {
         MvcResult result = mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

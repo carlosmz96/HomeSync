@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -44,6 +46,7 @@ class TaskControllerIntegrationTest {
         UUID householdId = createHousehold(token);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -67,6 +70,7 @@ class TaskControllerIntegrationTest {
         UUID householdId = createHousehold(token);
 
         mockMvc.perform(post("/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -85,6 +89,7 @@ class TaskControllerIntegrationTest {
         mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks",
                 UUID.randomUUID())
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -97,6 +102,7 @@ class TaskControllerIntegrationTest {
 
     private UUID createHousehold(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

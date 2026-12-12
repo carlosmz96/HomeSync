@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -41,6 +43,7 @@ class HouseholdControllerIntegrationTest {
         String token = jwtService.generateToken(user);
 
         mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -60,6 +63,7 @@ class HouseholdControllerIntegrationTest {
         String token = jwtService.generateToken(user);
 
         mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -74,6 +78,7 @@ class HouseholdControllerIntegrationTest {
     @Test
     void createHousehold_shouldReturnUnauthorized_withoutToken() throws Exception {
         mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {

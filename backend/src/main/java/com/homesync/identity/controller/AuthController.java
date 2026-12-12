@@ -20,8 +20,6 @@ import com.homesync.identity.dto.RegisterRequest;
 import com.homesync.identity.dto.UserResponse;
 import com.homesync.identity.dto.VerifyEmailRequest;
 import com.homesync.identity.entity.User;
-import com.homesync.identity.entity.UserStatus;
-import com.homesync.identity.repository.UserRepository;
 import com.homesync.identity.service.AuthService;
 import com.homesync.identity.service.EmailVerificationService;
 import com.homesync.identity.service.RefreshTokenService;
@@ -43,9 +41,6 @@ public class AuthController {
     private final JwtService jwtService;
     private final EmailVerificationService emailVerificationService;
     private final RefreshTokenService refreshTokenService;
-
-    /* Repository */
-    private final UserRepository userRepository;
 
     /* Properties */
     private final AuthCookieProperties authCookieProperties;
@@ -90,19 +85,16 @@ public class AuthController {
         }
 
         return refreshTokenService.rotateToken(refreshToken)
-                .flatMap(rotatedToken -> userRepository.findById(rotatedToken.userId())
-                        .map(user -> {
-                            if (user.getStatus() != UserStatus.ACTIVE) {
-                                return unauthorizedResponse();
-                            }
+                .map(rotatedToken -> {
+                    User user = rotatedToken.user();
 
-                            String accessToken = jwtService.generateToken(user);
-                            ResponseCookie cookie = createRefreshCookie(rotatedToken.rawToken());
+                    String accessToken = jwtService.generateToken(user);
+                    ResponseCookie cookie = createRefreshCookie(rotatedToken.rawToken());
 
-                            return ResponseEntity.ok()
-                                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                                    .body(LoginResponse.from(user, accessToken));
-                        }))
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                            .body(LoginResponse.from(user, accessToken));
+                })
                 .orElseGet(this::unauthorizedResponse);
     }
 
@@ -127,7 +119,7 @@ public class AuthController {
 
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
-        csrfToken.getToken(); // Fuerza la generación del token diferido
+        csrfToken.getToken();
         return ResponseEntity.noContent().build();
     }
 

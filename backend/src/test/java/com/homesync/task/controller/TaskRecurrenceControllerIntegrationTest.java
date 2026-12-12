@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -50,6 +52,7 @@ class TaskRecurrenceControllerIntegrationTest {
         UUID taskId = createTask(token, householdId);
 
         mockMvc.perform(post(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(dailyRequest()))
@@ -90,10 +93,12 @@ class TaskRecurrenceControllerIntegrationTest {
         createRecurrence(token, householdId, taskId);
 
         mockMvc.perform(delete(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(put(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(weeklyRequest()))
@@ -117,6 +122,7 @@ class TaskRecurrenceControllerIntegrationTest {
         createRecurrence(token, householdId, taskId);
 
         mockMvc.perform(delete(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
 
@@ -137,6 +143,7 @@ class TaskRecurrenceControllerIntegrationTest {
         UUID taskId = createTask(token, householdId);
 
         mockMvc.perform(post(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -177,6 +184,7 @@ class TaskRecurrenceControllerIntegrationTest {
 
         mockMvc.perform(post(recurrenceUrl(
                 UUID.randomUUID(), UUID.randomUUID()))
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(dailyRequest()))
                 .andExpect(status().isUnauthorized());
@@ -188,6 +196,7 @@ class TaskRecurrenceControllerIntegrationTest {
             UUID taskId) throws Exception {
 
         mockMvc.perform(post(recurrenceUrl(householdId, taskId))
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(dailyRequest()))
@@ -196,6 +205,7 @@ class TaskRecurrenceControllerIntegrationTest {
 
     private UUID createHousehold(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -217,6 +227,7 @@ class TaskRecurrenceControllerIntegrationTest {
 
         MvcResult result = mockMvc.perform(post(
                 "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

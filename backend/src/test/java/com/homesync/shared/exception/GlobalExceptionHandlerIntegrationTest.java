@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -37,6 +39,7 @@ class GlobalExceptionHandlerIntegrationTest {
         String email = createUser(UserStatus.ACTIVE);
 
         mockMvc.perform(post("/api/v1/auth/register")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -56,6 +59,7 @@ class GlobalExceptionHandlerIntegrationTest {
         String email = createUser(UserStatus.ACTIVE);
 
         mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -74,6 +78,7 @@ class GlobalExceptionHandlerIntegrationTest {
         String email = createUser(UserStatus.PENDING_VERIFICATION);
 
         mockMvc.perform(post("/api/v1/auth/login")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {
@@ -90,6 +95,7 @@ class GlobalExceptionHandlerIntegrationTest {
     @Test
     void verifyEmail_shouldReturnBadRequest_whenTokenIsInvalid() throws Exception {
         mockMvc.perform(post("/api/v1/auth/verify-email")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {

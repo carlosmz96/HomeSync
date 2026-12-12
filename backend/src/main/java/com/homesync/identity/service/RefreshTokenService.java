@@ -12,6 +12,7 @@ import com.homesync.identity.entity.User;
 import com.homesync.identity.entity.UserStatus;
 import com.homesync.identity.repository.RefreshTokenRepository;
 import com.homesync.identity.repository.UserRepository;
+import com.homesync.shared.config.AuthCookieProperties;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,11 +20,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
-    private static final long TOKEN_VALIDITY_DAYS = 30;
-
+    /* Repositories */
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
+
+    /* Token generator */
     private final EmailVerificationTokenGenerator tokenGenerator;
+
+    /* Properties */
+    private final AuthCookieProperties authCookieProperties;
 
     @Transactional
     public String createToken(UUID userId) {
@@ -38,7 +43,7 @@ public class RefreshTokenService {
                 tokenHash,
                 UUID.randomUUID(),
                 now,
-                now.plusDays(TOKEN_VALIDITY_DAYS));
+                now.plus(authCookieProperties.refreshTokenValidity()));
 
         refreshTokenRepository.save(refreshToken);
 
@@ -91,7 +96,7 @@ public class RefreshTokenService {
                 newTokenHash,
                 currentToken.getFamilyId(),
                 now,
-                now.plusDays(TOKEN_VALIDITY_DAYS));
+                now.plus(authCookieProperties.refreshTokenValidity()));
 
         currentToken.markAsReplacedBy(newTokenId);
         currentToken.revoke(now);
@@ -99,7 +104,7 @@ public class RefreshTokenService {
         refreshTokenRepository.save(replacementToken);
 
         return Optional.of(new RotatedRefreshToken(
-                currentToken.getUserId(),
+                optionalUser.get(),
                 newRawToken));
     }
 
@@ -116,7 +121,7 @@ public class RefreshTokenService {
     }
 
     public record RotatedRefreshToken(
-            UUID userId,
+            User user,
             String rawToken) {
     }
 

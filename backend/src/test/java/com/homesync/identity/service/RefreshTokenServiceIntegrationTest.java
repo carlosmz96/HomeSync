@@ -74,7 +74,7 @@ class RefreshTokenServiceIntegrationTest {
         String replacementRawToken = result.get().rawToken();
 
         assertNotEquals(originalRawToken, replacementRawToken);
-        assertEquals(user.getId(), result.get().userId());
+        assertEquals(user.getId(), result.get().user().getId());
 
         entityManager.flush();
         entityManager.clear();
