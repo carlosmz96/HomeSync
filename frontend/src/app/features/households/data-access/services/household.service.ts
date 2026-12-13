@@ -17,15 +17,19 @@ export class HouseholdService {
 
   private readonly _households = signal<Household[]>([]);
   private readonly _selectedHousehold = signal<Household | null>(null);
+  private readonly _householdsLoaded = signal(false);
   private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly _loadError = signal<string | null>(null);
+  private readonly _createError = signal<string | null>(null);
 
   private currentUserId: string | null = null;
 
   readonly households = this._households.asReadonly();
   readonly selectedHousehold = this._selectedHousehold.asReadonly();
+  readonly householdsLoaded = this._householdsLoaded.asReadonly();
   readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly loadError = this._loadError.asReadonly();
+  readonly createError = this._createError.asReadonly();
 
   readonly hasHouseholds = computed(() => this._households().length > 0);
 
@@ -60,7 +64,7 @@ export class HouseholdService {
 
   loadHouseholds(): Observable<Household[]> {
     this._loading.set(true);
-    this._error.set(null);
+    this._loadError.set(null);
 
     return this.http.get<Household[]>(this.apiUrl).pipe(
       tap((households) => {
@@ -68,10 +72,13 @@ export class HouseholdService {
         this.updateSelection(households);
       }),
       catchError((error: unknown) => {
-        this._error.set('No se han podido cargar los hogares.');
+        this._loadError.set('No se han podido cargar los hogares.');
         return throwError(() => error);
       }),
-      finalize(() => this._loading.set(false)),
+      finalize(() => {
+        this._loading.set(false);
+        this._householdsLoaded.set(true);
+      }),
     );
   }
 
@@ -85,7 +92,7 @@ export class HouseholdService {
 
   createHousehold(name: string): Observable<Household> {
     this._loading.set(true);
-    this._error.set(null);
+    this._createError.set(null);
 
     return this.http.post<Household>(this.apiUrl, { name }).pipe(
       tap((household) => {
@@ -95,7 +102,7 @@ export class HouseholdService {
         this._selectedHousehold.set(household);
       }),
       catchError((error: unknown) => {
-        this._error.set('No se ha podido crear el hogar.');
+        this._createError.set('No se ha podido crear el hogar.');
         return throwError(() => error);
       }),
       finalize(() => this._loading.set(false)),
@@ -123,7 +130,9 @@ export class HouseholdService {
   private reset(): void {
     this._households.set([]);
     this._selectedHousehold.set(null);
+    this._householdsLoaded.set(false);
     this._loading.set(false);
-    this._error.set(null);
+    this._loadError.set(null);
+    this._createError.set(null);
   }
 }

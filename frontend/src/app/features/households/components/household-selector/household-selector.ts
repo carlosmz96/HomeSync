@@ -20,7 +20,8 @@ export class HouseholdSelector {
   readonly households = this.householdService.households;
   readonly selectedHousehold = this.householdService.selectedHousehold;
   readonly loading = this.householdService.loading;
-  readonly error = this.householdService.error;
+  readonly loadError = this.householdService.loadError;
+  readonly createError = this.householdService.createError;
 
   readonly creating = signal(false);
 
@@ -39,7 +40,7 @@ export class HouseholdSelector {
   }
 
   createHousehold(): void {
-    if (this.householdForm.invalid || this.creating()) {
+    if (this.householdForm.invalid || this.creating() || this.loading()) {
       this.householdForm.markAllAsTouched();
       return;
     }
@@ -58,5 +59,13 @@ export class HouseholdSelector {
         // HouseholdService ya publica el error en su Signal.
         error: () => {},
       });
+  }
+
+  retryLoadHouseholds(): void {
+    this.householdService.loadHouseholds().subscribe({
+      error: () => {
+        // El servicio ya actualiza loadError.
+      },
+    });
   }
 }

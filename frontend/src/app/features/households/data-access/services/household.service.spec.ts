@@ -128,7 +128,7 @@ describe('HouseholdService', () => {
       statusText: 'Internal Server Error',
     });
 
-    expect(service.error()).toBe('No se han podido cargar los hogares.');
+    expect(service.loadError()).toBe('No se han podido cargar los hogares.');
     expect(service.loading()).toBe(false);
   });
 });

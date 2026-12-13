@@ -1,7 +1,11 @@
 @if (loading() && !creating()) {
   <p>Cargando hogares...</p>
-} @else if (error()) {
-  <p>{{ error() }}</p>
+} @else if (loadError()) {
+  <section class="household-error">
+    <p>{{ loadError() }}</p>
+
+    <button type="button" (click)="retryLoadHouseholds()" [disabled]="loading()">Reintentar</button>
+  </section>
 } @else if (households().length === 0) {
   <section class="household-empty">
     <div class="welcome-card">
@@ -46,11 +50,11 @@
           <small class="field-error"> El nombre no puede superar los 120 caracteres. </small>
         }
 
-        @if (error()) {
-          <p class="form-error" role="alert">{{ error() }}</p>
+        @if (createError()) {
+          <p class="form-error" role="alert">{{ createError() }}</p>
         }
 
-        <button type="submit" [disabled]="householdForm.invalid || creating()">
+        <button type="submit" [disabled]="householdForm.invalid || creating() || loading()">
           @if (creating()) {
             Creando hogar...
           } @else {
