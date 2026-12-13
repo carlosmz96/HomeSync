@@ -1,0 +1,91 @@
+@if (loading() && !creating()) {
+  <p>Cargando hogares...</p>
+} @else if (error()) {
+  <p>{{ error() }}</p>
+} @else if (households().length === 0) {
+  <section class="household-empty">
+    <div class="welcome-card">
+      <div class="welcome-icon">
+        <i class="pi pi-home"></i>
+      </div>
+
+      <span class="welcome-eyebrow">TU ESPACIO PERSONAL</span>
+
+      <h1>¡Bienvenido a HomeSync!</h1>
+
+      <p class="welcome-description">Tu hogar, tu organización y tu tranquilidad.</p>
+
+      <p class="welcome-message">
+        Para empezar, vamos a crear tu primer hogar. Será el espacio donde podrás organizar tareas,
+        compras y todo lo importante de vuestro día a día.
+      </p>
+
+      <form class="household-form" [formGroup]="householdForm" (ngSubmit)="createHousehold()">
+        <label for="household-name">Nombre de tu hogar</label>
+
+        <input
+          id="household-name"
+          type="text"
+          formControlName="name"
+          placeholder="Ej. Nuestra casa"
+          maxlength="120"
+          autocomplete="off"
+        />
+
+        @if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('required')
+        ) {
+          <small class="field-error"> El nombre del hogar es obligatorio. </small>
+        } @else if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('pattern')
+        ) {
+          <small class="field-error"> Introduce un nombre válido. </small>
+        } @else if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('maxlength')
+        ) {
+          <small class="field-error"> El nombre no puede superar los 120 caracteres. </small>
+        }
+
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
+
+        <button type="submit" [disabled]="householdForm.invalid || creating()">
+          @if (creating()) {
+            Creando hogar...
+          } @else {
+            Crear mi hogar
+          }
+        </button>
+      </form>
+
+      <div class="welcome-footer">
+        <span class="welcome-step">PRIMER PASO</span>
+        <span>Configura tu espacio en unos instantes</span>
+      </div>
+    </div>
+  </section>
+} @else if (hasMultipleHouseholds()) {
+  <section class="household-selection">
+    <h2>¿En qué hogar quieres entrar?</h2>
+
+    <div class="household-list">
+      @for (household of households(); track household.id) {
+        <button
+          type="button"
+          class="household-option"
+          [class.selected]="selectedHousehold()?.id === household.id"
+          (click)="selectHousehold(household.id)"
+        >
+          <span>{{ household.name }}</span>
+          <span>Seleccionar</span>
+        </button>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="household-current">
+    <p>Hogar seleccionado</p>
+    <h2>{{ selectedHousehold()?.name }}</h2>
+  </section>
+}

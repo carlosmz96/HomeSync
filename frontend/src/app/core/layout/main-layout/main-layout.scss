@@ -43,3 +43,7 @@
     padding: 20px 16px calc(100px + env(safe-area-inset-bottom));
   }
 }
+
+.app-layout--without-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
