@@ -1,0 +1,66 @@
+<section class="household-detail">
+  @if (loading()) {
+    <div class="state-message">
+      <p>Cargando información del hogar...</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="state-message state-message--error">
+      <p>{{ loadError() }}</p>
+      <button type="button" (click)="loadHousehold()">Reintentar</button>
+    </div>
+  } @else if (household()) {
+    <header class="household-header">
+      <div>
+        <span class="eyebrow">GESTIÓN DEL HOGAR</span>
+        <h1>{{ household()!.name }}</h1>
+        <p>Gestiona tu hogar y sus miembros.</p>
+      </div>
+    </header>
+
+    <section class="members-section">
+      <div class="section-header">
+        <div>
+          <h2>Miembros</h2>
+        </div>
+
+        <span class="member-count">
+          {{ members().length }}
+          {{ members().length === 1 ? 'miembro' : 'miembros' }}
+        </span>
+      </div>
+
+      <div class="members-list">
+        @for (member of members(); track member.userId) {
+          <article class="member-item">
+            <div class="member-avatar">
+              {{ member.displayName.charAt(0).toUpperCase() }}
+            </div>
+
+            <div class="member-info">
+              <div class="member-heading">
+                <strong>{{ member.displayName }}</strong>
+
+                <span class="member-role" [class.member-role--admin]="member.role === 'ADMIN'">
+                  {{ member.role === 'ADMIN' ? 'Administrador' : 'Miembro' }}
+                </span>
+              </div>
+
+              <span>{{ member.email }}</span>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty-message">No hay miembros en este hogar.</p>
+        }
+      </div>
+    </section>
+
+    @if (isAdmin()) {
+      <section class="invitations-section">
+        <h2>Invitaciones</h2>
+        <p>Comparte tu hogar mediante una invitación.</p>
+
+        <!-- Aquí integraremos la creación de invitaciones. -->
+      </section>
+    }
+  }
+</section>

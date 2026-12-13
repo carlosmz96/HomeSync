@@ -66,6 +66,17 @@
   }
 }
 
+.navigation a.nav-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+
+  &:hover {
+    background: transparent;
+    color: var(--hs-text-secondary);
+  }
+}
+
 .navigation a.active {
   background: var(--hs-primary-soft);
   color: var(--hs-primary);
@@ -250,5 +261,47 @@
 
   .account-menu {
     display: block;
+  }
+
+  .nav-home {
+    order: 1;
+  }
+
+  .nav-households {
+    order: 2;
+  }
+
+  .nav-tasks {
+    order: 3;
+  }
+
+  .account-trigger {
+    order: 4;
+  }
+
+  .nav-shopping,
+  .nav-agenda {
+    display: none !important;
+  }
+
+  .more-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 8px;
+    border-radius: var(--hs-radius-md);
+    color: var(--hs-text-secondary);
+    font-size: 14px;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--hs-surface-muted);
+      color: var(--hs-text);
+    }
+
+    &.nav-disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
   }
 }

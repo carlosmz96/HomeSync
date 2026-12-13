@@ -4,6 +4,9 @@ import { catchError, finalize, Observable, tap, throwError } from 'rxjs';
 
 import { API_CONFIG } from '../../../../core/config/api.config';
 import { AuthStateService } from '../../../auth/data-access/services/auth-state.service';
+import { AcceptInvitationRequest } from '../models/accept-invitation-request.model';
+import { CreateInvitationResponse } from '../models/create-invitation-response.model';
+import { HouseholdMember } from '../models/household-member.model';
 import { Household } from '../models/household.model';
 
 @Injectable({
@@ -83,9 +86,12 @@ export class HouseholdService {
 
   selectHousehold(householdId: string): void {
     const household = this._households().find((item) => item.id === householdId);
+    const userId = this.authState.session()?.id;
 
-    if (household) {
+    if (household && userId) {
       this._selectedHousehold.set(household);
+
+      localStorage.setItem(this.getSelectedHouseholdStorageKey(userId), household.id);
     }
   }
 
@@ -96,9 +102,13 @@ export class HouseholdService {
     return this.http.post<Household>(this.apiUrl, { name }).pipe(
       tap((household) => {
         this._households.update((households) => [...households, household]);
-
-        // El hogar recién creado pasa a ser el activo.
         this._selectedHousehold.set(household);
+
+        const userId = this.authState.session()?.id;
+
+        if (userId) {
+          localStorage.setItem(this.getSelectedHouseholdStorageKey(userId), household.id);
+        }
       }),
       catchError((error: unknown) => {
         this._createError.set('No se ha podido crear el hogar.');
@@ -108,22 +118,61 @@ export class HouseholdService {
     );
   }
 
+  createInvitation(householdId: string): Observable<CreateInvitationResponse> {
+    return this.http.post<CreateInvitationResponse>(
+      `${this.apiUrl}/${householdId}/invitations`,
+      {},
+    );
+  }
+
+  acceptInvitation(token: string): Observable<Household> {
+    const request: AcceptInvitationRequest = { token };
+    return this.http.post<Household>(`${this.apiUrl}/invitations/accept`, request);
+  }
+
+  getHouseholdById(householdId: string): Observable<Household> {
+    return this.http.get<Household>(`${this.apiUrl}/${householdId}`);
+  }
+
+  getHouseholdMembers(householdId: string): Observable<HouseholdMember[]> {
+    return this.http.get<HouseholdMember[]>(`${this.apiUrl}/${householdId}/members`);
+  }
+
   private updateSelection(households: Household[]): void {
-    const currentSelection = this._selectedHousehold();
+    const userId = this.authState.session()?.id;
 
-    // Conservamos la selección si sigue existiendo.
-    if (currentSelection) {
-      const updatedSelection = households.find((item) => item.id === currentSelection.id);
-
-      if (updatedSelection) {
-        this._selectedHousehold.set(updatedSelection);
-        return;
-      }
+    if (!userId) {
+      this._selectedHousehold.set(null);
+      return;
     }
 
+    const storageKey = this.getSelectedHouseholdStorageKey(userId);
+    const savedHouseholdId = localStorage.getItem(storageKey);
+
+    // Intentamos recuperar el último hogar seleccionado.
+    const savedHousehold = households.find((household) => household.id === savedHouseholdId);
+
+    if (savedHousehold) {
+      this._selectedHousehold.set(savedHousehold);
+      return;
+    }
+
+    // Si el hogar guardado ya no está disponible, limpiamos la preferencia.
+    localStorage.removeItem(storageKey);
+
     // Si solo existe un hogar, lo seleccionamos automáticamente.
-    // Si hay varios, el usuario debe elegir.
-    this._selectedHousehold.set(households.length === 1 ? households[0] : null);
+    const automaticSelection = households.length === 1 ? households[0] : null;
+
+    this._selectedHousehold.set(automaticSelection);
+
+    // Persistimos también la selección automática.
+    if (automaticSelection) {
+      localStorage.setItem(storageKey, automaticSelection.id);
+    }
+  }
+
+  private getSelectedHouseholdStorageKey(userId: string): string {
+    return `homesync.selectedHouseholdId.${userId}`;
   }
 
   private reset(): void {

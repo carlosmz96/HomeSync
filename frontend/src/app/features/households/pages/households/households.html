@@ -1,0 +1,98 @@
+<section class="households-page">
+  <header class="page-header">
+    <span class="eyebrow">HOMESYNC</span>
+    <h1>Mis hogares</h1>
+    <p>Gestiona tus espacios y elige dónde quieres organizar tu día.</p>
+  </header>
+
+  @if (loading() && !creating()) {
+    <p>Cargando hogares...</p>
+  } @else if (loadError()) {
+    <section class="error-state">
+      <p>{{ loadError() }}</p>
+      <button type="button" (click)="retryLoadHouseholds()" [disabled]="loading()">
+        Reintentar
+      </button>
+    </section>
+  } @else {
+    <section class="household-list">
+      @for (household of households(); track household.id) {
+        <article
+          class="household-card"
+          [class.household-card--active]="selectedHousehold()?.id === household.id"
+        >
+          <div class="household-icon">
+            <i class="pi pi-home"></i>
+          </div>
+
+          <div class="household-info">
+            <h2>{{ household.name }}</h2>
+
+            @if (selectedHousehold()?.id === household.id) {
+              <span class="active-label">Hogar activo</span>
+            } @else {
+              <span>Tu espacio de organización</span>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="selectHousehold(household.id)"
+            [disabled]="selectedHousehold()?.id === household.id"
+          >
+            {{ selectedHousehold()?.id === household.id ? 'Seleccionado' : 'Entrar' }}
+          </button>
+        </article>
+      } @empty {
+        <div class="empty-state">
+          <i class="pi pi-home"></i>
+          <h2>Aún no tienes ningún hogar</h2>
+          <p>
+            Puedes crear tu propio espacio ahora o unirte más adelante a uno mediante una
+            invitación.
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="create-section">
+      <h2>Crear un nuevo hogar</h2>
+      <p>Podrás invitar a otras personas para compartir la organización.</p>
+
+      <form [formGroup]="householdForm" (ngSubmit)="createHousehold()">
+        <label for="household-name">Nombre del hogar</label>
+
+        <input
+          id="household-name"
+          type="text"
+          formControlName="name"
+          placeholder="Ej. Nuestra casa"
+          maxlength="120"
+          autocomplete="off"
+        />
+
+        @if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('required')
+        ) {
+          <small class="field-error">El nombre del hogar es obligatorio.</small>
+        } @else if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('pattern')
+        ) {
+          <small class="field-error">Introduce un nombre válido.</small>
+        } @else if (
+          householdForm.controls.name.touched && householdForm.controls.name.hasError('maxlength')
+        ) {
+          <small class="field-error">El nombre no puede superar los 120 caracteres.</small>
+        }
+
+        @if (createError()) {
+          <p class="form-error" role="alert">{{ createError() }}</p>
+        }
+
+        <button type="submit" [disabled]="householdForm.invalid || creating() || loading()">
+          {{ creating() ? 'Creando...' : 'Crear hogar' }}
+        </button>
+      </form>
+    </section>
+  }
+</section>

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { householdGuard } from './core/guards/household.guard';
@@ -25,46 +26,67 @@ export const routes: Routes = [
     path: '',
     component: MainLayoutComponent,
     canActivate: [authGuard],
-    canActivateChild: [householdGuard],
     children: [
       {
         path: '',
-        redirectTo: 'inicio',
+        redirectTo: 'hogares',
         pathMatch: 'full',
       },
       {
-        path: 'seleccionar-hogar',
+        path: 'hogares',
         loadComponent: () =>
-          import('./features/households/pages/household-selector/household-selector').then(
-            (m) => m.HouseholdSelector,
+          import('./features/households/pages/households/households').then(
+            (m) => m.HouseholdsComponent,
+          ),
+      },
+      // {
+      //   path: 'invitaciones/aceptar',
+      //   loadComponent: () =>
+      //     import('./features/households/pages/accept-invitation/accept-invitation').then(
+      //       (m) => m.AcceptInvitationComponent,
+      //     ),
+      // },
+      {
+        path: 'hogares/:id',
+        loadComponent: () =>
+          import('./features/households/pages/household-detail/household-detail').then(
+            (m) => m.HouseholdDetailComponent,
           ),
       },
       {
-        path: 'inicio',
-        loadComponent: () =>
-          import('./features/dashboard/pages/dashboard/dashboard').then(
-            (m) => m.DashboardComponent,
-          ),
-      },
-      {
-        path: 'tareas',
-        loadComponent: () =>
-          import('./features/tasks/pages/tasks/tasks').then((m) => m.TasksComponent),
-      },
-      {
-        path: 'compras',
-        loadComponent: () =>
-          import('./features/shopping/pages/shopping/shopping').then((m) => m.ShoppingComponent),
-      },
-      {
-        path: 'agenda',
-        loadComponent: () =>
-          import('./features/agenda/pages/agenda/agenda').then((m) => m.AgendaComponent),
+        path: '',
+        canActivateChild: [householdGuard],
+        children: [
+          {
+            path: 'inicio',
+            loadComponent: () =>
+              import('./features/dashboard/pages/dashboard/dashboard').then(
+                (m) => m.DashboardComponent,
+              ),
+          },
+          {
+            path: 'tareas',
+            loadComponent: () =>
+              import('./features/tasks/pages/tasks/tasks').then((m) => m.TasksComponent),
+          },
+          {
+            path: 'compras',
+            loadComponent: () =>
+              import('./features/shopping/pages/shopping/shopping').then(
+                (m) => m.ShoppingComponent,
+              ),
+          },
+          {
+            path: 'agenda',
+            loadComponent: () =>
+              import('./features/agenda/pages/agenda/agenda').then((m) => m.AgendaComponent),
+          },
+        ],
       },
     ],
   },
   {
     path: '**',
-    redirectTo: 'inicio',
+    redirectTo: 'hogares',
   },
 ];

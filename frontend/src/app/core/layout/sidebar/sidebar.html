@@ -2,22 +2,56 @@
   <div class="brand"><span>Home</span><span class="brand-secondary">Sync</span></div>
 
   <nav class="navigation" aria-label="Navegación principal">
-    <a routerLink="/inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-      <i class="pi pi-home"></i>
+    <a
+      class="nav-home"
+      [routerLink]="hasSelectedHousehold() ? '/inicio' : null"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      [class.nav-disabled]="!hasSelectedHousehold()"
+      [attr.aria-disabled]="!hasSelectedHousehold()"
+      [attr.tabindex]="hasSelectedHousehold() ? 0 : -1"
+    >
+      <i class="pi pi-th-large"></i>
       <span>Inicio</span>
     </a>
 
-    <a routerLink="/tareas" routerLinkActive="active">
+    <a class="nav-households" routerLink="/hogares" routerLinkActive="active">
+      <i class="pi pi-home"></i>
+      <span>Hogares</span>
+    </a>
+
+    <a
+      class="nav-tasks"
+      [routerLink]="hasSelectedHousehold() ? '/tareas' : null"
+      routerLinkActive="active"
+      [class.nav-disabled]="!hasSelectedHousehold()"
+      [attr.aria-disabled]="!hasSelectedHousehold()"
+      [attr.tabindex]="hasSelectedHousehold() ? 0 : -1"
+    >
       <i class="pi pi-check-square"></i>
       <span>Tareas</span>
     </a>
 
-    <a routerLink="/compras" routerLinkActive="active">
+    <a
+      class="nav-shopping"
+      [routerLink]="hasSelectedHousehold() ? '/compras' : null"
+      routerLinkActive="active"
+      [class.nav-disabled]="!hasSelectedHousehold()"
+      [attr.aria-disabled]="!hasSelectedHousehold()"
+      [attr.tabindex]="hasSelectedHousehold() ? 0 : -1"
+    >
       <i class="pi pi-shopping-cart"></i>
       <span>Compra</span>
     </a>
 
-    <a routerLink="/agenda" routerLinkActive="active">
+    <a
+      class="nav-agenda"
+      [routerLink]="hasSelectedHousehold() ? '/agenda' : null"
+      routerLinkActive="active"
+      [class.nav-disabled]="!hasSelectedHousehold()"
+      [attr.aria-disabled]="!hasSelectedHousehold()"
+      [attr.tabindex]="hasSelectedHousehold() ? 0 : -1"
+    >
       <i class="pi pi-calendar"></i>
       <span>Agenda</span>
     </a>
@@ -27,10 +61,10 @@
       class="account-trigger"
       (click)="toggleAccountMenu()"
       [attr.aria-expanded]="accountMenuOpen"
-      aria-label="Abrir menú de cuenta"
+      aria-label="Abrir menú de navegación"
     >
-      <i class="pi pi-user"></i>
-      <span>Cuenta</span>
+      <i class="pi pi-ellipsis-h"></i>
+      <span>Más</span>
     </button>
   </nav>
 
@@ -40,6 +74,30 @@
         <strong>{{ session()?.displayName }}</strong>
         <span>Mi cuenta</span>
       </div>
+
+      <a
+        class="more-menu-link"
+        [routerLink]="hasSelectedHousehold() ? '/compras' : null"
+        [class.nav-disabled]="!hasSelectedHousehold()"
+        (click)="toggleAccountMenu()"
+      >
+        <i class="pi pi-shopping-cart"></i>
+        <span>Compras</span>
+      </a>
+
+      <a
+        class="more-menu-link"
+        [routerLink]="hasSelectedHousehold() ? '/agenda' : null"
+        [class.nav-disabled]="!hasSelectedHousehold()"
+        (click)="toggleAccountMenu()"
+      >
+        <i class="pi pi-calendar"></i>
+        <span>Agenda</span>
+      </a>
+
+      @if (logoutError) {
+        <p class="logout-error" role="alert">{{ logoutError }}</p>
+      }
 
       <button type="button" class="logout-button" (click)="logout()" [disabled]="loggingOut">
         <i class="pi pi-sign-out"></i>

@@ -5,7 +5,7 @@ import { filter, map, take } from 'rxjs';
 
 import { HouseholdService } from '../../features/households/data-access/services/household.service';
 
-export const householdGuard: CanActivateChildFn = (childRoute) => {
+export const householdGuard: CanActivateChildFn = () => {
   const householdService = inject(HouseholdService);
   const router = inject(Router);
 
@@ -13,18 +13,11 @@ export const householdGuard: CanActivateChildFn = (childRoute) => {
     filter((loaded) => loaded),
     take(1),
     map(() => {
-      const hasSelectedHousehold = householdService.selectedHousehold() !== null;
-
-      // La pantalla de selección debe ser accesible sin hogar activo.
-      if (childRoute.routeConfig?.path === 'seleccionar-hogar') {
-        return hasSelectedHousehold ? router.createUrlTree(['/inicio']) : true;
-      }
-
-      if (hasSelectedHousehold) {
+      if (householdService.selectedHousehold()) {
         return true;
       }
 
-      return router.createUrlTree(['/seleccionar-hogar']);
+      return router.createUrlTree(['/hogares']);
     }),
   );
 };
