@@ -35,24 +35,26 @@ export const routes: Routes = [
       {
         path: 'seleccionar-hogar',
         loadComponent: () =>
-          import('./features/households/components/household-selector/household-selector').then(
+          import('./features/households/pages/household-selector/household-selector').then(
             (m) => m.HouseholdSelector,
           ),
       },
       {
         path: 'inicio',
         loadComponent: () =>
-          import('./features/dashboard/pages/inicio/inicio').then((m) => m.InicioComponent),
+          import('./features/dashboard/pages/dashboard/dashboard').then(
+            (m) => m.DashboardComponent,
+          ),
       },
       {
         path: 'tareas',
         loadComponent: () =>
-          import('./features/tasks/pages/tareas/tareas').then((m) => m.TareasComponent),
+          import('./features/tasks/pages/tasks/tasks').then((m) => m.TasksComponent),
       },
       {
         path: 'compras',
         loadComponent: () =>
-          import('./features/shopping/pages/compras/compras').then((m) => m.ComprasComponent),
+          import('./features/shopping/pages/shopping/shopping').then((m) => m.ShoppingComponent),
       },
       {
         path: 'agenda',

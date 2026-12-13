@@ -70,15 +70,14 @@ export class HouseholdService {
       tap((households) => {
         this._households.set(households);
         this.updateSelection(households);
+        this._householdsLoaded.set(true);
       }),
       catchError((error: unknown) => {
         this._loadError.set('No se han podido cargar los hogares.');
+        this._householdsLoaded.set(true);
         return throwError(() => error);
       }),
-      finalize(() => {
-        this._loading.set(false);
-        this._householdsLoaded.set(true);
-      }),
+      finalize(() => this._loading.set(false)),
     );
   }
 

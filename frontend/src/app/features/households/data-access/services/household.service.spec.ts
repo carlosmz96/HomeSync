@@ -69,6 +69,7 @@ describe('HouseholdService', () => {
 
     expect(service.households()).toEqual(mockHouseholds);
     expect(service.hasHouseholds()).toBe(true);
+    expect(service.householdsLoaded()).toBe(true);
     expect(service.loading()).toBe(false);
   });
 
@@ -129,6 +130,19 @@ describe('HouseholdService', () => {
     });
 
     expect(service.loadError()).toBe('No se han podido cargar los hogares.');
+    expect(service.loading()).toBe(false);
+    expect(service.householdsLoaded()).toBe(true);
+  });
+
+  it('should not mark households as loaded when the request is cancelled', () => {
+    const subscription = service.loadHouseholds().subscribe();
+
+    const request = httpTestingController.expectOne(`${API_CONFIG.baseUrl}/households`);
+
+    subscription.unsubscribe();
+
+    expect(request.cancelled).toBe(true);
+    expect(service.householdsLoaded()).toBe(false);
     expect(service.loading()).toBe(false);
   });
 });
