@@ -5,11 +5,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../../data-access/services/auth.service';
 import { AuthStateService } from '../../data-access/services/auth-state.service';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

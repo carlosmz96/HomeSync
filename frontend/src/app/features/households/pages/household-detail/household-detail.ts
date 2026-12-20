@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, finalize } from 'rxjs';
 
 import { DatePipe } from '@angular/common';
@@ -13,9 +13,9 @@ import { CreateInvitationResponse } from '../../data-access/models/create-invita
 @Component({
   selector: 'app-household-detail',
   standalone: true,
+  imports: [DatePipe, RouterLink],
   templateUrl: './household-detail.html',
   styleUrl: './household-detail.scss',
-  imports: [DatePipe],
 })
 export class HouseholdDetailComponent {
   private readonly route = inject(ActivatedRoute);

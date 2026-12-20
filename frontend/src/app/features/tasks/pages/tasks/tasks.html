@@ -1,4 +1,189 @@
 <section class="page">
-  <h1>Tareas</h1>
-  <p>Organiza y gestiona las tareas de tu hogar.</p>
+  <header class="tasks-header">
+    <div>
+      <h1>Tareas</h1>
+      <p>Organiza y gestiona las tareas de tu hogar.</p>
+    </div>
+
+    <p-button
+      label="Nueva tarea"
+      icon="pi pi-plus"
+      (onClick)="openCreateForm()"
+      [disabled]="!selectedHousehold() || showCreateForm()"
+    />
+  </header>
+
+  @if (showCreateForm()) {
+    <section class="task-form-card">
+      <h2>Nueva tarea</h2>
+
+      <form [formGroup]="taskForm" (ngSubmit)="createTask()">
+        <div class="form-field">
+          <label for="task-title">Título *</label>
+
+          <input
+            id="task-title"
+            pInputText
+            type="text"
+            formControlName="title"
+            placeholder="Ej. Limpiar el baño"
+            maxlength="200"
+            autocomplete="off"
+          />
+
+          @if (taskForm.controls.title.touched && taskForm.controls.title.hasError('required')) {
+            <small class="field-error">El título es obligatorio.</small>
+          } @else if (
+            taskForm.controls.title.touched && taskForm.controls.title.hasError('pattern')
+          ) {
+            <small class="field-error">Introduce un título válido.</small>
+          } @else if (
+            taskForm.controls.title.touched && taskForm.controls.title.hasError('maxlength')
+          ) {
+            <small class="field-error">El título no puede superar los 200 caracteres.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="task-description">Descripción</label>
+
+          <textarea
+            id="task-description"
+            pTextarea
+            formControlName="description"
+            placeholder="Añade detalles sobre la tarea..."
+            rows="3"
+            maxlength="5000"
+            [autoResize]="true"
+          ></textarea>
+
+          @if (
+            taskForm.controls.description.touched &&
+            taskForm.controls.description.hasError('maxlength')
+          ) {
+            <small class="field-error">
+              La descripción no puede superar los 5000 caracteres.
+            </small>
+          }
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="task-priority">Prioridad</label>
+
+            <p-select
+              inputId="task-priority"
+              formControlName="priority"
+              [options]="priorityOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona una prioridad"
+              fluid
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="task-due-date">Fecha límite</label>
+
+            <p-datepicker
+              inputId="task-due-date"
+              formControlName="dueDate"
+              dateFormat="dd/mm/yy"
+              placeholder="Selecciona una fecha"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              fluid
+            />
+          </div>
+        </div>
+
+        @if (createError()) {
+          <p class="form-error" role="alert">{{ createError() }}</p>
+        }
+
+        <div class="form-actions">
+          <p-button
+            label="Cancelar"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (onClick)="cancelCreate()"
+            [disabled]="saving()"
+          />
+
+          <p-button
+            label="Crear tarea"
+            icon="pi pi-check"
+            type="submit"
+            [loading]="saving()"
+            [disabled]="taskForm.invalid || saving()"
+          />
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (loading()) {
+    <p class="tasks-message">Cargando tareas...</p>
+  } @else if (error()) {
+    <div class="tasks-message tasks-error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="retryLoadTasks()">Reintentar</button>
+    </div>
+  } @else if (!selectedHousehold()) {
+    <p class="tasks-message">Selecciona un hogar para consultar sus tareas.</p>
+  } @else if (tasks().length === 0 && !showCreateForm()) {
+    <div class="tasks-empty">
+      <h2>¡Todo al día!</h2>
+      <p>Aún no hay tareas en este hogar.</p>
+    </div>
+  } @else {
+    <div class="tasks-list">
+      @for (task of tasks(); track task.id) {
+        <article class="task-card">
+          <div class="task-card-content">
+            <h2>{{ task.title }}</h2>
+
+            @if (task.description) {
+              <p>{{ task.description }}</p>
+            }
+
+            <div class="task-metadata">
+              <span class="task-priority" [class]="'task-priority priority-' + task.priority">
+                @switch (task.priority) {
+                  @case ('LOW') {
+                    Baja
+                  }
+                  @case ('MEDIUM') {
+                    Media
+                  }
+                  @case ('HIGH') {
+                    Alta
+                  }
+                }
+              </span>
+
+              <span class="task-status">
+                @switch (task.status) {
+                  @case ('PENDING') {
+                    Pendiente
+                  }
+                  @case ('IN_PROGRESS') {
+                    En progreso
+                  }
+                  @case ('COMPLETED') {
+                    Completada
+                  }
+                }
+              </span>
+
+              @if (task.dueAt) {
+                <span class="task-due-date"> Vence: {{ task.dueAt | date: 'dd/MM/yyyy' }} </span>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
 </section>

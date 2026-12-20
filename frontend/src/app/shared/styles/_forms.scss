@@ -1,0 +1,35 @@
+.hs-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hs-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    color: var(--hs-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.hs-form-error {
+  color: var(--hs-danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.hs-form-error-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--hs-radius-md);
+  background: #fdf0ef;
+  color: var(--hs-danger);
+  font-size: 13px;
+  line-height: 1.5;
+}

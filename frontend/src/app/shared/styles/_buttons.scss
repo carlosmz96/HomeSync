@@ -1,0 +1,23 @@
+.hs-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hs-form-footer {
+  margin-top: 24px;
+  color: var(--hs-text-secondary);
+  font-size: 14px;
+  text-align: center;
+
+  a {
+    color: var(--hs-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--hs-primary-hover);
+      text-decoration: underline;
+    }
+  }
+}

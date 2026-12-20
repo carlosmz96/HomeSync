@@ -4,7 +4,7 @@
   <section class="auth-card">
     @if (successMessage) {
       <div class="success-message" role="status">
-        <i class="pi pi-check-circle"></i>
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
         <p>{{ successMessage }}</p>
         <a routerLink="/login">Ir al inicio de sesión</a>
       </div>
@@ -14,49 +14,55 @@
         <p>Empieza a organizar tu hogar.</p>
       </header>
 
-      <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="field">
+      <form class="hs-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="hs-form-field">
           <label for="displayName">Nombre</label>
           <input
             id="displayName"
+            pInputText
             type="text"
             formControlName="displayName"
             placeholder="¿Cómo te llamas?"
             autocomplete="name"
+            fluid
           />
 
           @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
-            <small>El nombre es obligatorio (máximo 120 caracteres).</small>
+            <small class="hs-form-error"> El nombre es obligatorio (máximo 120 caracteres). </small>
           }
         </div>
 
-        <div class="field">
+        <div class="hs-form-field">
           <label for="email">Correo electrónico</label>
           <input
             id="email"
+            pInputText
             type="email"
             formControlName="email"
             placeholder="tu@email.com"
             autocomplete="email"
+            fluid
           />
 
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <small>Introduce un correo electrónico válido.</small>
+            <small class="hs-form-error"> Introduce un correo electrónico válido. </small>
           }
         </div>
 
-        <div class="field">
+        <div class="hs-form-field">
           <label for="password">Contraseña</label>
           <input
             id="password"
+            pInputText
             type="password"
             formControlName="password"
             placeholder="Mínimo 12 caracteres"
             autocomplete="new-password"
+            fluid
           />
 
           @if (form.controls.password.touched && form.controls.password.errors?.['required']) {
-            <small>La contraseña es obligatoria.</small>
+            <small class="hs-form-error"> La contraseña es obligatoria. </small>
           }
 
           @if (
@@ -64,23 +70,27 @@
             (form.controls.password.errors?.['minlength'] ||
               form.controls.password.errors?.['maxlength'])
           ) {
-            <small>Debe tener entre 12 y 72 caracteres.</small>
+            <small class="hs-form-error"> Debe tener entre 12 y 72 caracteres. </small>
           }
         </div>
 
         @if (errorMessage) {
-          <p class="error-message" role="alert">
-            <i class="pi pi-exclamation-circle"></i>
-            {{ errorMessage }}
-          </p>
+          <div class="hs-form-error-message" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            <span>{{ errorMessage }}</span>
+          </div>
         }
 
-        <button type="submit" [disabled]="loading">
-          {{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}
-        </button>
+        <p-button
+          type="submit"
+          [label]="loading ? 'Creando cuenta...' : 'Crear cuenta'"
+          [loading]="loading"
+          [disabled]="loading || form.invalid"
+          fluid
+        />
       </form>
 
-      <p class="auth-footer">
+      <p class="hs-form-footer">
         ¿Ya tienes una cuenta?
         <a routerLink="/login">Iniciar sesión</a>
       </p>

@@ -92,61 +92,9 @@
 }
 
 .household-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   max-width: 420px;
   margin: 0 auto 28px;
   text-align: left;
-
-  label {
-    color: var(--hs-text, #26352a);
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-
-  input {
-    width: 100%;
-    padding: 13px 15px;
-    border: 1px solid var(--hs-border, #e8e9e3);
-    border-radius: 10px;
-    background: #fff;
-    color: var(--hs-text, #26352a);
-    font: inherit;
-    outline: none;
-    transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
-
-    &:focus {
-      border-color: #49664f;
-      box-shadow: 0 0 0 3px rgb(73 102 79 / 12%);
-    }
-  }
-
-  button {
-    margin-top: 8px;
-    padding: 14px 20px;
-    border: none;
-    border-radius: 10px;
-    background: #49664f;
-    color: #fff;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      background 0.2s ease,
-      opacity 0.2s ease;
-
-    &:hover:not(:disabled) {
-      background: #3c5542;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-  }
 }
 
 .field-error,

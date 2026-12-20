@@ -7,50 +7,60 @@
       <p>Nos alegra tenerte por aquí.</p>
     </header>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()">
-      <div class="field">
+    <form class="hs-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="hs-form-field">
         <label for="email">Correo electrónico</label>
+
         <input
           id="email"
+          pInputText
           type="email"
           formControlName="email"
           placeholder="tu@email.com"
           autocomplete="email"
+          fluid
         />
 
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <small>Introduce un correo electrónico válido.</small>
+          <small class="hs-form-error">Introduce un correo electrónico válido.</small>
         }
       </div>
 
-      <div class="field">
+      <div class="hs-form-field">
         <label for="password">Contraseña</label>
+
         <input
           id="password"
+          pInputText
           type="password"
           formControlName="password"
           placeholder="Tu contraseña"
           autocomplete="current-password"
+          fluid
         />
 
         @if (form.controls.password.touched && form.controls.password.invalid) {
-          <small>La contraseña es obligatoria.</small>
+          <small class="hs-form-error">La contraseña es obligatoria.</small>
         }
       </div>
 
       @if (errorMessage) {
-        <p class="error-message" role="alert">
-          <i class="pi pi-exclamation-circle"></i>
-          {{ errorMessage }}
-        </p>
+        <div class="hs-form-error-message" role="alert">
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
       }
 
-      <button type="submit" [disabled]="loading">
-        {{ loading ? 'Accediendo...' : 'Iniciar sesión' }}
-      </button>
+      <p-button
+        type="submit"
+        [label]="loading ? 'Accediendo...' : 'Iniciar sesión'"
+        [loading]="loading"
+        [disabled]="loading || form.invalid"
+        fluid
+      />
     </form>
 
-    <p class="auth-footer">
+    <p class="hs-form-footer">
       ¿Todavía no tienes cuenta?
       <a routerLink="/registro">Crear una cuenta</a>
     </p>

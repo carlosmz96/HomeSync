@@ -4,11 +4,13 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { HouseholdService } from '../../data-access/services/household.service';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-households',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
   templateUrl: './households.html',
   styleUrl: './households.scss',
 })
@@ -64,5 +66,9 @@ export class HouseholdsComponent {
         // El servicio ya actualiza loadError.
       },
     });
+  }
+
+  manageHousehold(householdId: string): void {
+    this.router.navigate(['/hogares', householdId]);
   }
 }

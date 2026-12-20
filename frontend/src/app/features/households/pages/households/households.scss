@@ -172,13 +172,26 @@ button {
   font-size: 0.82rem;
 }
 
+.household-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.create-section {
+  form {
+    max-width: 420px;
+  }
+}
+
 @media (max-width: 600px) {
   .household-card {
     flex-wrap: wrap;
+  }
 
-    button {
-      width: 100%;
-      margin-left: 0;
-    }
+  .household-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
