@@ -9,11 +9,13 @@ import { AuthStateService } from '../../../auth/data-access/services/auth-state.
 import { Household } from '../../data-access/models/household.model';
 import { HouseholdMember } from '../../data-access/models/household-member.model';
 import { CreateInvitationResponse } from '../../data-access/models/create-invitation-response.model';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-household-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ButtonModule, InputTextModule],
   templateUrl: './household-detail.html',
   styleUrl: './household-detail.scss',
 })

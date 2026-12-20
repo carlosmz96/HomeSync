@@ -6,13 +6,14 @@ import { HouseholdService } from '../../data-access/services/household.service';
 import { InvitationPreview } from '../../data-access/models/invitation-preview.model';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-accept-invitation',
   standalone: true,
+  imports: [DatePipe, ButtonModule],
   templateUrl: './accept-invitation.html',
   styleUrl: './accept-invitation.scss',
-  imports: [DatePipe],
 })
 export class AcceptInvitationComponent {
   private readonly route = inject(ActivatedRoute);

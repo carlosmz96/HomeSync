@@ -51,14 +51,14 @@
         </div>
       }
 
-      <button type="button" (click)="acceptInvitation()" [disabled]="loading()">
-        @if (loading()) {
-          <i class="pi pi-spin pi-spinner"></i>
-          Aceptando...
-        } @else {
-          Aceptar invitación
-        }
-      </button>
+      <p-button
+        type="button"
+        label="Aceptar invitación"
+        [loading]="loading()"
+        [disabled]="loading()"
+        (onClick)="acceptInvitation()"
+        fluid
+      />
     }
 
     <span class="invitation-footer">HomeSync</span>

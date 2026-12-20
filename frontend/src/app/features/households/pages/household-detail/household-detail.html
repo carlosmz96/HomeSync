@@ -10,7 +10,13 @@
   } @else if (loadError()) {
     <div class="state-message state-message--error">
       <p>{{ loadError() }}</p>
-      <button type="button" (click)="loadHousehold()">Reintentar</button>
+      <p-button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadHousehold()"
+      />
     </div>
   } @else if (household()) {
     <header class="household-header">
@@ -67,9 +73,13 @@
           </div>
         </div>
 
-        <button type="button" (click)="createInvitation()" [disabled]="creatingInvitation()">
-          {{ creatingInvitation() ? 'Generando...' : 'Generar invitación' }}
-        </button>
+        <p-button
+          label="Generar invitación"
+          icon="pi pi-link"
+          [loading]="creatingInvitation()"
+          [disabled]="creatingInvitation()"
+          (onClick)="createInvitation()"
+        />
 
         @if (invitationError()) {
           <p class="invitation-error" role="alert">
@@ -89,12 +99,15 @@
                 <label for="invitation-url">Enlace de invitación</label>
 
                 <div class="invitation-link-control">
-                  <input id="invitation-url" type="text" [value]="url" readonly />
+                  <input id="invitation-url" pInputText type="text" [value]="url" readonly fluid />
 
-                  <button type="button" (click)="copyInvitationUrl()">
-                    <i [class]="copied() ? 'pi pi-check' : 'pi pi-copy'"></i>
-                    {{ copied() ? 'Copiado' : 'Copiar enlace' }}
-                  </button>
+                  <p-button
+                    [label]="copied() ? 'Copiado' : 'Copiar enlace'"
+                    [icon]="copied() ? 'pi pi-check' : 'pi pi-copy'"
+                    severity="secondary"
+                    [outlined]="true"
+                    (onClick)="copyInvitationUrl()"
+                  />
                 </div>
               </div>
             }
