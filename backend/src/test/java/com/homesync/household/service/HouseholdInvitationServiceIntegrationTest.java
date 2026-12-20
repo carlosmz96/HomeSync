@@ -22,6 +22,7 @@ import com.homesync.household.entity.Household;
 import com.homesync.household.entity.HouseholdInvitation;
 import com.homesync.household.entity.HouseholdMembership;
 import com.homesync.household.entity.HouseholdRole;
+import com.homesync.household.exception.HouseholdAlreadyMemberException;
 import com.homesync.household.exception.InvalidInvitationException;
 import com.homesync.household.repository.HouseholdInvitationRepository;
 import com.homesync.household.repository.HouseholdMembershipRepository;
@@ -243,12 +244,12 @@ class HouseholdInvitationServiceIntegrationTest {
         CreateInvitationResponse invitation = invitationService.createInvitation(household.getId());
 
         // Act
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        HouseholdAlreadyMemberException exception = assertThrows(
+                HouseholdAlreadyMemberException.class,
                 () -> invitationService.acceptInvitation(invitation.token()));
 
         // Assert
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals("Ya perteneces a este hogar.", exception.getMessage());
 
         HouseholdInvitation persisted = invitationRepository
                 .findById(invitation.invitationId())

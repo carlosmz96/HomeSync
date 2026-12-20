@@ -1,0 +1,66 @@
+<main class="accept-invitation-page">
+  <section class="accept-invitation-card">
+    @if (invalidToken()) {
+      <div class="invitation-icon invitation-icon--error">
+        <i class="pi pi-exclamation-circle"></i>
+      </div>
+
+      <h1>Invitación no válida</h1>
+      <p>El enlace no contiene un código de invitación válido.</p>
+    } @else if (previewLoading()) {
+      <div class="invitation-icon">
+        <i class="pi pi-spin pi-spinner"></i>
+      </div>
+
+      <h1>Comprobando invitación</h1>
+      <p>Estamos verificando que la invitación siga disponible...</p>
+    } @else if (previewError()) {
+      <div class="invitation-icon invitation-icon--error">
+        <i class="pi pi-exclamation-circle"></i>
+      </div>
+
+      <h1>Invitación no disponible</h1>
+      <p>{{ previewError() }}</p>
+    } @else if (preview(); as invitation) {
+      <div class="invitation-icon">
+        <i class="pi pi-envelope"></i>
+      </div>
+
+      <h1>Te han invitado a un hogar</h1>
+
+      <p>
+        Estás a un paso de unirte a
+        <strong>{{ invitation.householdName }}</strong>. Acepta la invitación para comenzar a
+        compartir tu hogar en HomeSync.
+      </p>
+
+      <div class="invitation-details">
+        <span class="invitation-details-label">HOGAR</span>
+        <strong>{{ invitation.householdName }}</strong>
+
+        <span class="invitation-expiration">
+          Válida hasta:
+          {{ invitation.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+        </span>
+      </div>
+
+      @if (error()) {
+        <div class="invitation-error" role="alert">
+          <i class="pi pi-exclamation-circle"></i>
+          {{ error() }}
+        </div>
+      }
+
+      <button type="button" (click)="acceptInvitation()" [disabled]="loading()">
+        @if (loading()) {
+          <i class="pi pi-spin pi-spinner"></i>
+          Aceptando...
+        } @else {
+          Aceptar invitación
+        }
+      </button>
+    }
+
+    <span class="invitation-footer">HomeSync</span>
+  </section>
+</main>

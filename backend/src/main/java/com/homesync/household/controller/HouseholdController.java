@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,6 +21,7 @@ import com.homesync.household.dto.CreateHouseholdRequest;
 import com.homesync.household.dto.CreateInvitationResponse;
 import com.homesync.household.dto.HouseholdMemberResponse;
 import com.homesync.household.dto.HouseholdResponse;
+import com.homesync.household.dto.InvitationPreviewResponse;
 import com.homesync.household.dto.TransferAdministrationRequest;
 import com.homesync.household.dto.UpdateHouseholdRequest;
 import com.homesync.household.entity.Household;
@@ -120,6 +122,11 @@ public class HouseholdController {
         householdMembershipService.transferAdministration(
                 householdId,
                 request.newAdminUserId());
+    }
+
+    @GetMapping("/invitations/preview")
+    public InvitationPreviewResponse previewInvitation(@RequestParam String token) {
+        return householdInvitationService.previewInvitation(token);
     }
 
 }

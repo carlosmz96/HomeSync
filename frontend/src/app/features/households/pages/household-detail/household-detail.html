@@ -56,10 +56,51 @@
 
     @if (isAdmin()) {
       <section class="invitations-section">
-        <h2>Invitaciones</h2>
-        <p>Comparte tu hogar mediante una invitación.</p>
+        <div class="invitations-header">
+          <div>
+            <h2>Invitaciones</h2>
+            <p>Comparte tu hogar mediante una invitación.</p>
+          </div>
+        </div>
 
-        <!-- Aquí integraremos la creación de invitaciones. -->
+        <button type="button" (click)="createInvitation()" [disabled]="creatingInvitation()">
+          {{ creatingInvitation() ? 'Generando...' : 'Generar invitación' }}
+        </button>
+
+        @if (invitationError()) {
+          <p class="invitation-error" role="alert">
+            {{ invitationError() }}
+          </p>
+        }
+
+        @if (invitation(); as currentInvitation) {
+          <div class="invitation-result">
+            <span class="invitation-status">
+              <i class="pi pi-check-circle"></i>
+              Invitación generada
+            </span>
+
+            @if (invitationUrl(); as url) {
+              <div class="invitation-link">
+                <label for="invitation-url">Enlace de invitación</label>
+
+                <div class="invitation-link-control">
+                  <input id="invitation-url" type="text" [value]="url" readonly />
+
+                  <button type="button" (click)="copyInvitationUrl()">
+                    <i [class]="copied() ? 'pi pi-check' : 'pi pi-copy'"></i>
+                    {{ copied() ? 'Copiado' : 'Copiar enlace' }}
+                  </button>
+                </div>
+              </div>
+            }
+
+            <p class="invitation-expiration">
+              Válida hasta:
+              {{ currentInvitation.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+            </p>
+          </div>
+        }
       </section>
     }
   }

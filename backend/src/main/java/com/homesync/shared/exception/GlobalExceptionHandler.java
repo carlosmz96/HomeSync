@@ -1,10 +1,6 @@
 package com.homesync.shared.exception;
 
-import com.homesync.household.exception.InvalidInvitationException;
-import com.homesync.identity.exception.AccountNotActiveException;
-import com.homesync.identity.exception.EmailAlreadyRegisteredException;
-import com.homesync.identity.exception.InvalidCredentialsException;
-import com.homesync.identity.exception.InvalidEmailVerificationTokenException;
+import java.net.URI;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -13,7 +9,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.net.URI;
+import com.homesync.household.exception.HouseholdAlreadyMemberException;
+import com.homesync.household.exception.InvalidInvitationException;
+import com.homesync.identity.exception.AccountNotActiveException;
+import com.homesync.identity.exception.EmailAlreadyRegisteredException;
+import com.homesync.identity.exception.InvalidCredentialsException;
+import com.homesync.identity.exception.InvalidEmailVerificationTokenException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -91,6 +92,16 @@ public class GlobalExceptionHandler {
                 exception.getMessage());
 
         problem.setTitle("Verificación de correo no válida");
+        return problem;
+    }
+
+    @ExceptionHandler(HouseholdAlreadyMemberException.class)
+    public ProblemDetail handleHouseholdAlreadyMember(HouseholdAlreadyMemberException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage());
+
+        problem.setTitle("Ya perteneces al hogar");
         return problem;
     }
 

@@ -23,6 +23,14 @@ export const routes: Routes = [
       import('./features/auth/pages/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
   },
   {
+    path: 'aceptar-invitacion',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/households/pages/accept-invitation/accept-invitation').then(
+        (m) => m.AcceptInvitationComponent,
+      ),
+  },
+  {
     path: '',
     component: MainLayoutComponent,
     canActivate: [authGuard],
@@ -39,13 +47,6 @@ export const routes: Routes = [
             (m) => m.HouseholdsComponent,
           ),
       },
-      // {
-      //   path: 'invitaciones/aceptar',
-      //   loadComponent: () =>
-      //     import('./features/households/pages/accept-invitation/accept-invitation').then(
-      //       (m) => m.AcceptInvitationComponent,
-      //     ),
-      // },
       {
         path: 'hogares/:id',
         loadComponent: () =>

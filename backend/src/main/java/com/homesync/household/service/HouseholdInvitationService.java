@@ -11,10 +11,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.homesync.household.dto.CreateInvitationResponse;
+import com.homesync.household.dto.InvitationPreviewResponse;
 import com.homesync.household.entity.Household;
 import com.homesync.household.entity.HouseholdInvitation;
 import com.homesync.household.entity.HouseholdMembership;
 import com.homesync.household.entity.HouseholdRole;
+import com.homesync.household.exception.HouseholdAlreadyMemberException;
 import com.homesync.household.exception.InvalidInvitationException;
 import com.homesync.household.repository.HouseholdInvitationRepository;
 import com.homesync.household.repository.HouseholdMembershipRepository;
@@ -99,8 +101,7 @@ public class HouseholdInvitationService {
                         "ACTIVE");
 
         if (alreadyMember) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new HouseholdAlreadyMemberException(
                     "Ya perteneces a este hogar.");
         }
 
@@ -169,6 +170,38 @@ public class HouseholdInvitationService {
         if (revoked != 1) {
             throw new InvalidInvitationException();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public InvitationPreviewResponse previewInvitation(String token) {
+        String tokenHash = invitationTokenService.hashToken(token);
+
+        HouseholdInvitation invitation = invitationRepository
+                .findByTokenHashAndConsumedAtIsNullAndRevokedAtIsNull(tokenHash)
+                .orElseThrow(InvalidInvitationException::new);
+
+        OffsetDateTime now = OffsetDateTime.now(ZoneId.of("Europe/Madrid"));
+
+        if (!invitation.getExpiresAt().isAfter(now)) {
+            throw new InvalidInvitationException();
+        }
+
+        Household household;
+
+        try {
+            household = householdValidationService.getActiveHousehold(
+                    invitation.getHouseholdId());
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode() == HttpStatus.NOT_FOUND) {
+                throw new InvalidInvitationException();
+            }
+
+            throw ex;
+        }
+
+        return new InvitationPreviewResponse(
+                household.getName(),
+                invitation.getExpiresAt());
     }
 
 }

@@ -2,16 +2,20 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin, finalize } from 'rxjs';
 
+import { DatePipe } from '@angular/common';
+
 import { HouseholdService } from '../../data-access/services/household.service';
 import { AuthStateService } from '../../../auth/data-access/services/auth-state.service';
 import { Household } from '../../data-access/models/household.model';
 import { HouseholdMember } from '../../data-access/models/household-member.model';
+import { CreateInvitationResponse } from '../../data-access/models/create-invitation-response.model';
 
 @Component({
   selector: 'app-household-detail',
   standalone: true,
   templateUrl: './household-detail.html',
   styleUrl: './household-detail.scss',
+  imports: [DatePipe],
 })
 export class HouseholdDetailComponent {
   private readonly route = inject(ActivatedRoute);
@@ -22,6 +26,21 @@ export class HouseholdDetailComponent {
   readonly members = signal<HouseholdMember[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal<string | null>(null);
+
+  readonly creatingInvitation = signal(false);
+  readonly invitation = signal<CreateInvitationResponse | null>(null);
+  readonly invitationError = signal<string | null>(null);
+  readonly invitationUrl = computed(() => {
+    const token = this.invitation()?.token;
+
+    if (!token) {
+      return null;
+    }
+
+    return `${window.location.origin}/aceptar-invitacion?token=${encodeURIComponent(token)}`;
+  });
+
+  readonly copied = signal(false);
 
   readonly isAdmin = computed(() => {
     const currentUserId = this.authState.session()?.id;
@@ -60,5 +79,46 @@ export class HouseholdDetailComponent {
           this.loadError.set('No se ha podido cargar la información del hogar.');
         },
       });
+  }
+
+  createInvitation(): void {
+    this.copied.set(false);
+
+    if (!this.householdId || this.creatingInvitation()) {
+      return;
+    }
+
+    this.creatingInvitation.set(true);
+    this.invitationError.set(null);
+    this.invitation.set(null);
+
+    this.householdService
+      .createInvitation(this.householdId)
+      .pipe(finalize(() => this.creatingInvitation.set(false)))
+      .subscribe({
+        next: (invitation) => {
+          this.invitation.set(invitation);
+        },
+        error: () => {
+          this.invitationError.set('No se ha podido generar la invitación.');
+        },
+      });
+  }
+
+  async copyInvitationUrl(): Promise<void> {
+    const url = this.invitationUrl();
+
+    if (!url) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      this.copied.set(true);
+      this.invitationError.set(null);
+    } catch {
+      this.copied.set(false);
+      this.invitationError.set('No se ha podido copiar el enlace.');
+    }
   }
 }

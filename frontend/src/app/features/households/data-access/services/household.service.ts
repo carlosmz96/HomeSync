@@ -8,6 +8,7 @@ import { AcceptInvitationRequest } from '../models/accept-invitation-request.mod
 import { CreateInvitationResponse } from '../models/create-invitation-response.model';
 import { HouseholdMember } from '../models/household-member.model';
 import { Household } from '../models/household.model';
+import { InvitationPreview } from '../models/invitation-preview.model';
 
 @Injectable({
   providedIn: 'root',
@@ -127,7 +128,24 @@ export class HouseholdService {
 
   acceptInvitation(token: string): Observable<Household> {
     const request: AcceptInvitationRequest = { token };
-    return this.http.post<Household>(`${this.apiUrl}/invitations/accept`, request);
+
+    return this.http.post<Household>(`${this.apiUrl}/invitations/accept`, request).pipe(
+      tap((household) => {
+        this._households.update((households) => {
+          const exists = households.some((item) => item.id === household.id);
+
+          return exists ? households : [...households, household];
+        });
+
+        this.selectHousehold(household.id);
+      }),
+    );
+  }
+
+  previewInvitation(token: string): Observable<InvitationPreview> {
+    return this.http.get<InvitationPreview>(`${this.apiUrl}/invitations/preview`, {
+      params: { token },
+    });
   }
 
   getHouseholdById(householdId: string): Observable<Household> {
