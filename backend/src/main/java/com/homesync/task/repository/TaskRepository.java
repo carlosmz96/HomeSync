@@ -21,4 +21,11 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             UUID id,
             UUID householdId);
 
+    List<Task> findByHouseholdIdAndArchivedAtIsNotNullOrderByArchivedAtDesc(
+            UUID householdId);
+
+    Optional<Task> findByIdAndHouseholdIdAndArchivedAtIsNotNull(
+            UUID id,
+            UUID householdId);
+
 }

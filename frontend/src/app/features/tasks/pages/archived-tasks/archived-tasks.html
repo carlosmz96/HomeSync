@@ -1,0 +1,108 @@
+<section class="page">
+  <header class="archived-tasks-header">
+    <div>
+      <h1>Tareas archivadas</h1>
+      <p>Consulta las tareas archivadas y restáuralas cuando lo necesites.</p>
+    </div>
+
+    <a class="back-link" routerLink="/tareas">
+      <i class="pi pi-arrow-left"></i>
+      Volver a tareas
+    </a>
+  </header>
+
+  @if (loading()) {
+    <p class="tasks-message">Cargando tareas archivadas...</p>
+  } @else if (error()) {
+    <div class="tasks-message tasks-error" role="alert">
+      <p>{{ error() }}</p>
+      <p-button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="retryLoadTasks()"
+      />
+    </div>
+  } @else if (!selectedHousehold()) {
+    <p class="tasks-message">Selecciona un hogar para consultar sus tareas archivadas.</p>
+  } @else if (tasks().length === 0) {
+    <div class="tasks-empty">
+      <i class="pi pi-inbox"></i>
+      <h2>No hay tareas archivadas</h2>
+      <p>Las tareas que archives aparecerán aquí.</p>
+    </div>
+  } @else {
+    <div class="tasks-list">
+      @for (task of tasks(); track task.id) {
+        <article class="task-card">
+          <div class="task-card-content">
+            <h2>{{ task.title }}</h2>
+
+            @if (task.description) {
+              <p>{{ task.description }}</p>
+            }
+
+            <div class="task-metadata">
+              <span class="task-priority" [class]="'task-priority priority-' + task.priority">
+                @switch (task.priority) {
+                  @case ('LOW') {
+                    Baja
+                  }
+                  @case ('MEDIUM') {
+                    Media
+                  }
+                  @case ('HIGH') {
+                    Alta
+                  }
+                }
+              </span>
+
+              <span class="task-status">
+                @switch (task.status) {
+                  @case ('PENDING') {
+                    Pendiente
+                  }
+                  @case ('IN_PROGRESS') {
+                    En progreso
+                  }
+                  @case ('COMPLETED') {
+                    Completada
+                  }
+                }
+              </span>
+
+              @if (task.dueAt) {
+                <span class="task-due-date"> Vence: {{ task.dueAt | date: 'dd/MM/yyyy' }} </span>
+              }
+            </div>
+
+            <div class="task-archive-info">
+              <i class="pi pi-inbox"></i>
+              Archivada el {{ task.archivedAt | date: 'dd/MM/yyyy HH:mm' }}
+            </div>
+
+            @if (restoreErrors()[task.id]) {
+              <p class="restore-error" role="alert">
+                {{ restoreErrors()[task.id] }}
+              </p>
+            }
+
+            <div class="task-card-actions">
+              <p-button
+                label="Restaurar"
+                icon="pi pi-replay"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                [loading]="isRestoringTask(task.id)"
+                [disabled]="isRestoringTask(task.id)"
+                (onClick)="restoreTask(task)"
+              />
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

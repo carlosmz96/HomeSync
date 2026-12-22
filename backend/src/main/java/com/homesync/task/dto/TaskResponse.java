@@ -19,7 +19,8 @@ public record TaskResponse(
         OffsetDateTime completedAt,
         boolean recurring,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt) {
+        OffsetDateTime updatedAt,
+        OffsetDateTime archivedAt) {
 
     public static TaskResponse from(Task task) {
         return new TaskResponse(
@@ -34,7 +35,8 @@ public record TaskResponse(
                 task.getCompletedAt(),
                 task.isRecurring(),
                 task.getCreatedAt(),
-                task.getUpdatedAt());
+                task.getUpdatedAt(),
+                task.getArchivedAt());
     }
 
 }

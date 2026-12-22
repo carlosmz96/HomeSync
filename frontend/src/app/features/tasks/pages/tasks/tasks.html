@@ -5,19 +5,29 @@
       <p>Organiza y gestiona las tareas de tu hogar.</p>
     </div>
 
-    <p-button
-      label="Nueva tarea"
-      icon="pi pi-plus"
-      (onClick)="openCreateForm()"
-      [disabled]="!selectedHousehold() || showCreateForm()"
-    />
+    <div class="tasks-header-actions">
+      <p-button
+        label="Archivadas"
+        icon="pi pi-inbox"
+        severity="secondary"
+        [outlined]="true"
+        routerLink="/tareas/archivadas"
+      />
+
+      <p-button
+        label="Nueva tarea"
+        icon="pi pi-plus"
+        (onClick)="openCreateForm()"
+        [disabled]="!selectedHousehold() || showCreateForm()"
+      />
+    </div>
   </header>
 
   @if (showCreateForm()) {
     <section class="task-form-card">
-      <h2>Nueva tarea</h2>
+      <h2>{{ editingTaskId() ? 'Editar tarea' : 'Nueva tarea' }}</h2>
 
-      <form [formGroup]="taskForm" (ngSubmit)="createTask()">
+      <form [formGroup]="taskForm" (ngSubmit)="editingTaskId() ? updateTask() : createTask()">
         <div class="form-field">
           <label for="task-title">Título *</label>
 
@@ -89,16 +99,21 @@
               inputId="task-due-date"
               formControlName="dueDate"
               dateFormat="dd/mm/yy"
-              placeholder="Selecciona una fecha"
+              placeholder="Selecciona fecha y hora"
               [showIcon]="true"
               [showButtonBar]="true"
+              [showTime]="true"
+              hourFormat="24"
+              [showSeconds]="false"
               fluid
             />
           </div>
         </div>
 
-        @if (createError()) {
-          <p class="form-error" role="alert">{{ createError() }}</p>
+        @if (editingTaskId() ? updateError() : createError()) {
+          <p class="form-error" role="alert">
+            {{ editingTaskId() ? updateError() : createError() }}
+          </p>
         }
 
         <div class="form-actions">
@@ -107,16 +122,16 @@
             severity="secondary"
             [outlined]="true"
             type="button"
-            (onClick)="cancelCreate()"
-            [disabled]="saving()"
+            (onClick)="editingTaskId() ? cancelEdit() : cancelCreate()"
+            [disabled]="saving() || updatingTask()"
           />
 
           <p-button
-            label="Crear tarea"
-            icon="pi pi-check"
+            [label]="editingTaskId() ? 'Guardar cambios' : 'Crear tarea'"
+            [icon]="editingTaskId() ? 'pi pi-save' : 'pi pi-check'"
             type="submit"
-            [loading]="saving()"
-            [disabled]="taskForm.invalid || saving()"
+            [loading]="saving() || updatingTask()"
+            [disabled]="taskForm.invalid || saving() || updatingTask()"
           />
         </div>
       </form>
@@ -128,7 +143,12 @@
   } @else if (error()) {
     <div class="tasks-message tasks-error" role="alert">
       <p>{{ error() }}</p>
-      <button type="button" (click)="retryLoadTasks()">Reintentar</button>
+      <p-button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        type="button"
+        (onClick)="retryLoadTasks()"
+      />
     </div>
   } @else if (!selectedHousehold()) {
     <p class="tasks-message">Selecciona un hogar para consultar sus tareas.</p>
@@ -148,40 +168,119 @@
               <p>{{ task.description }}</p>
             }
 
-            <div class="task-metadata">
-              <span class="task-priority" [class]="'task-priority priority-' + task.priority">
-                @switch (task.priority) {
-                  @case ('LOW') {
-                    Baja
+            <div class="task-card-footer">
+              <div class="task-metadata">
+                <span class="task-priority" [class]="'task-priority priority-' + task.priority">
+                  @switch (task.priority) {
+                    @case ('LOW') {
+                      Baja
+                    }
+                    @case ('MEDIUM') {
+                      Media
+                    }
+                    @case ('HIGH') {
+                      Alta
+                    }
                   }
-                  @case ('MEDIUM') {
-                    Media
-                  }
-                  @case ('HIGH') {
-                    Alta
-                  }
-                }
-              </span>
+                </span>
 
-              <span class="task-status">
-                @switch (task.status) {
-                  @case ('PENDING') {
-                    Pendiente
-                  }
-                  @case ('IN_PROGRESS') {
-                    En progreso
-                  }
-                  @case ('COMPLETED') {
-                    Completada
-                  }
+                @if (task.dueAt) {
+                  <span class="task-due-date">
+                    Vence: {{ task.dueAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </span>
                 }
-              </span>
+              </div>
 
-              @if (task.dueAt) {
-                <span class="task-due-date"> Vence: {{ task.dueAt | date: 'dd/MM/yyyy' }} </span>
-              }
+              <div class="task-card-actions">
+                <div class="task-status-control">
+                  <label [for]="'task-status-' + task.id">Estado</label>
+
+                  <p-select
+                    appendTo="body"
+                    [inputId]="'task-status-' + task.id"
+                    [options]="statusOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="task.status"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="updateTaskStatus(task, $event)"
+                    [disabled]="isUpdatingTask(task.id)"
+                    (pointerdown)="rememberScrollPosition()"
+                    (keydown)="rememberScrollPosition()"
+                    (onShow)="restoreScrollPosition()"
+                  />
+
+                  @if (isUpdatingTask(task.id)) {
+                    <i class="pi pi-spin pi-spinner" aria-label="Actualizando estado"></i>
+                  }
+
+                  @if (taskStatusErrors()[task.id]) {
+                    <small class="field-error" role="alert">
+                      {{ taskStatusErrors()[task.id] }}
+                    </small>
+                  }
+                </div>
+
+                <p-button
+                  label="Editar tarea"
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (onClick)="openEditForm(task)"
+                  [disabled]="saving() || updatingTask()"
+                />
+
+                <p-button
+                  icon="pi pi-inbox"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  pTooltip="Archivar tarea"
+                  tooltipPosition="top"
+                  (onClick)="requestArchive(task.id)"
+                  [disabled]="isArchivingTask(task.id) || updatingTask()"
+                />
+              </div>
             </div>
           </div>
+
+          @if (confirmingArchiveTaskId() === task.id) {
+            <div class="task-archive-confirmation">
+              <div>
+                <strong>¿Archivar esta tarea?</strong>
+                <p>Dejará de aparecer en la lista de tareas del hogar.</p>
+              </div>
+
+              <div class="task-archive-actions">
+                <p-button
+                  label="Cancelar"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (onClick)="cancelArchive()"
+                  [disabled]="isArchivingTask(task.id)"
+                />
+
+                <p-button
+                  label="Archivar"
+                  icon="pi pi-inbox"
+                  severity="danger"
+                  size="small"
+                  (onClick)="archiveTask(task)"
+                  [loading]="isArchivingTask(task.id)"
+                  [disabled]="isArchivingTask(task.id)"
+                />
+              </div>
+            </div>
+          }
+
+          @if (taskArchiveErrors()[task.id]) {
+            <p class="task-archive-error" role="alert">
+              {{ taskArchiveErrors()[task.id] }}
+            </p>
+          }
         </article>
       }
     </div>

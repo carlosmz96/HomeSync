@@ -15,6 +15,7 @@ import com.homesync.identity.exception.AccountNotActiveException;
 import com.homesync.identity.exception.EmailAlreadyRegisteredException;
 import com.homesync.identity.exception.InvalidCredentialsException;
 import com.homesync.identity.exception.InvalidEmailVerificationTokenException;
+import com.homesync.task.exception.TaskNotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -103,6 +104,16 @@ public class GlobalExceptionHandler {
 
         problem.setTitle("Ya perteneces al hogar");
         return problem;
+    }
+
+    @ExceptionHandler(TaskNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleTaskNotFound(TaskNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+
+        problem.setTitle("Tarea no encontrada");
+        problem.setDetail("La tarea solicitada no existe o no está disponible.");
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
 }

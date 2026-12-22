@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -80,6 +81,19 @@ public class TaskController {
             @PathVariable UUID taskId) {
 
         taskService.archiveTask(householdId, taskId);
+    }
+
+    @GetMapping("/archived")
+    public ResponseEntity<List<TaskResponse>> getArchivedTasks(
+            @PathVariable UUID householdId) {
+        return ResponseEntity.ok(taskService.getArchivedTasks(householdId));
+    }
+
+    @PatchMapping("/{taskId}/restore")
+    public ResponseEntity<TaskResponse> restoreTask(
+            @PathVariable UUID householdId,
+            @PathVariable UUID taskId) {
+        return ResponseEntity.ok(taskService.restoreTask(householdId, taskId));
     }
 
 }

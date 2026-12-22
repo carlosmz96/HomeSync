@@ -15,6 +15,7 @@ import com.homesync.task.dto.TaskResponse;
 import com.homesync.task.dto.UpdateTaskRequest;
 import com.homesync.task.entity.Task;
 import com.homesync.task.entity.TaskStatus;
+import com.homesync.task.exception.TaskNotFoundException;
 import com.homesync.task.repository.TaskRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -102,6 +103,30 @@ public class TaskService {
         task.archive();
 
         taskRepository.save(task);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getArchivedTasks(UUID householdId) {
+        householdService.getHouseholdById(householdId);
+
+        return taskRepository
+                .findByHouseholdIdAndArchivedAtIsNotNullOrderByArchivedAtDesc(householdId)
+                .stream()
+                .map(TaskResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public TaskResponse restoreTask(UUID householdId, UUID taskId) {
+        householdService.getHouseholdById(householdId);
+
+        Task task = taskRepository
+                .findByIdAndHouseholdIdAndArchivedAtIsNotNull(taskId, householdId)
+                .orElseThrow(() -> new TaskNotFoundException(taskId));
+
+        task.restore();
+
+        return TaskResponse.from(taskRepository.save(task));
     }
 
     private Task findActiveTask(UUID householdId, UUID taskId) {

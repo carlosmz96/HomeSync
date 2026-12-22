@@ -66,6 +66,13 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'tareas/archivadas',
+            loadComponent: () =>
+              import('./features/tasks/pages/archived-tasks/archived-tasks').then(
+                (m) => m.ArchivedTasksComponent,
+              ),
+          },
+          {
             path: 'tareas',
             loadComponent: () =>
               import('./features/tasks/pages/tasks/tasks').then((m) => m.TasksComponent),

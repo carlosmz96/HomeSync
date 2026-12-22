@@ -15,4 +15,5 @@ export interface Task {
   recurring: boolean;
   createdAt: string;
   updatedAt: string;
+  archivedAt: string | null;
 }

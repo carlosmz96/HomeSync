@@ -68,4 +68,12 @@ export class TaskService {
       `${this.apiUrl}/${householdId}/tasks/${taskId}/assignments/${assignmentId}`,
     );
   }
+
+  getArchivedTasks(householdId: string): Observable<Task[]> {
+    return this.http.get<Task[]>(`${this.apiUrl}/${householdId}/tasks/archived`);
+  }
+
+  restoreTask(householdId: string, taskId: string): Observable<Task> {
+    return this.http.patch<Task>(`${this.apiUrl}/${householdId}/tasks/${taskId}/restore`, {});
+  }
 }

@@ -25,6 +25,7 @@ describe('TaskService', () => {
     recurring: false,
     createdAt: '2026-12-20T10:00:00+01:00',
     updatedAt: '2026-12-20T10:00:00+01:00',
+    archivedAt: null,
   };
 
   beforeEach(() => {
@@ -158,6 +159,49 @@ describe('TaskService', () => {
     expect(request.request.method).toBe('DELETE');
 
     request.flush(null);
+  });
+
+  it('should get archived tasks', () => {
+    const archivedTask: Task = {
+      ...mockTask,
+      archivedAt: '2026-12-21T10:00:00+01:00',
+    };
+
+    let result: Task[] | undefined;
+
+    service.getArchivedTasks('household-1').subscribe((value) => {
+      result = value;
+    });
+
+    const request = httpTestingController.expectOne(`${apiUrl}/household-1/tasks/archived`);
+
+    expect(request.request.method).toBe('GET');
+
+    request.flush([archivedTask]);
+
+    expect(result).toEqual([archivedTask]);
+  });
+
+  it('should restore an archived task', () => {
+    const restoredTask: Task = {
+      ...mockTask,
+      archivedAt: null,
+    };
+
+    let result: Task | undefined;
+
+    service.restoreTask('household-1', 'task-1').subscribe((value) => {
+      result = value;
+    });
+
+    const request = httpTestingController.expectOne(`${apiUrl}/household-1/tasks/task-1/restore`);
+
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({});
+
+    request.flush(restoredTask);
+
+    expect(result).toEqual(restoredTask);
   });
 
   it('should assign a task to a household member', () => {
