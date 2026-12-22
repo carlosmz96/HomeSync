@@ -303,15 +303,17 @@ describe('HouseholdService', () => {
   it('should get household members', () => {
     const members: HouseholdMember[] = [
       {
+        membershipId: 'membership-1',
         userId: 'user-1',
-        displayName: 'Carlos',
-        email: 'carlos@example.com',
+        displayName: 'Usuario Admin',
+        email: 'admin@homesync.test',
         role: 'ADMIN',
       },
       {
+        membershipId: 'membership-2',
         userId: 'user-2',
-        displayName: 'Lorena',
-        email: 'lorena@example.com',
+        displayName: 'Usuario Member',
+        email: 'member@homesync.test',
         role: 'MEMBER',
       },
     ];

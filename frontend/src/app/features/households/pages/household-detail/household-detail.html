@@ -1,8 +1,21 @@
 <section class="household-detail">
-  <a class="back-link" routerLink="/hogares">
-    <i class="pi pi-arrow-left" aria-hidden="true"></i>
-    Volver a mis hogares
-  </a>
+  <header class="household-detail-header">
+    <div>
+      <span class="eyebrow">GESTIÓN DEL HOGAR</span>
+
+      @if (household()) {
+        <h1>{{ household()!.name }}</h1>
+      }
+
+      <p>Gestiona tu hogar y sus miembros.</p>
+    </div>
+
+    <a class="back-link" routerLink="/hogares">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      Volver a mis hogares
+    </a>
+  </header>
+
   @if (loading()) {
     <div class="state-message">
       <p>Cargando información del hogar...</p>
@@ -19,14 +32,6 @@
       />
     </div>
   } @else if (household()) {
-    <header class="household-header">
-      <div>
-        <span class="eyebrow">GESTIÓN DEL HOGAR</span>
-        <h1>{{ household()!.name }}</h1>
-        <p>Gestiona tu hogar y sus miembros.</p>
-      </div>
-    </header>
-
     <section class="members-section">
       <div class="section-header">
         <div>

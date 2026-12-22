@@ -5,6 +5,7 @@ import com.homesync.household.entity.HouseholdRole;
 import java.util.UUID;
 
 public record HouseholdMemberResponse(
+        UUID membershipId,
         UUID userId,
         String displayName,
         String email,

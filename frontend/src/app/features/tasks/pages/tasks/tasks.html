@@ -168,6 +168,26 @@
               <p>{{ task.description }}</p>
             }
 
+            @if (getAssignedMembers(task.id).length > 0) {
+              <div class="task-assignees">
+                <span class="task-assignees-label">Responsables</span>
+
+                <div class="task-assignees-list">
+                  @for (member of getAssignedMembers(task.id); track member.membershipId) {
+                    <span class="task-assignee">
+                      <span class="task-assignee-avatar">
+                        {{ getMemberInitials(member.displayName) }}
+                      </span>
+
+                      <span class="task-assignee-name">
+                        {{ member.displayName }}
+                      </span>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
             <div class="task-card-footer">
               <div class="task-metadata">
                 <span class="task-priority" [class]="'task-priority priority-' + task.priority">
@@ -221,29 +241,91 @@
                   }
                 </div>
 
-                <p-button
-                  label="Editar tarea"
-                  icon="pi pi-pencil"
-                  severity="secondary"
-                  [outlined]="true"
-                  size="small"
-                  (onClick)="openEditForm(task)"
-                  [disabled]="saving() || updatingTask()"
-                />
+                <div class="task-card-buttons">
+                  <p-button
+                    label="Responsables"
+                    icon="pi pi-users"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="toggleAssignmentManager(task.id)"
+                    [disabled]="isArchivingTask(task.id)"
+                  />
 
-                <p-button
-                  icon="pi pi-inbox"
-                  severity="danger"
-                  [text]="true"
-                  [rounded]="true"
-                  size="small"
-                  pTooltip="Archivar tarea"
-                  tooltipPosition="top"
-                  (onClick)="requestArchive(task.id)"
-                  [disabled]="isArchivingTask(task.id) || updatingTask()"
-                />
+                  <p-button
+                    label="Editar tarea"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="openEditForm(task)"
+                    [disabled]="saving() || updatingTask()"
+                  />
+
+                  <p-button
+                    class="task-archive-button"
+                    icon="pi pi-inbox"
+                    variant="outlined"
+                    severity="danger"
+                    size="small"
+                    pTooltip="Archivar tarea"
+                    tooltipPosition="top"
+                    (onClick)="requestArchive(task.id)"
+                    [disabled]="isArchivingTask(task.id) || updatingTask()"
+                  />
+                </div>
               </div>
             </div>
+
+            @if (managingAssignmentsTaskId() === task.id) {
+              <div class="task-assignment-manager">
+                <div class="task-assignment-header">
+                  <div>
+                    <h3>Responsables de la tarea</h3>
+                    <p>Selecciona quién se encargará de esta tarea.</p>
+                  </div>
+                </div>
+
+                @if (householdMembers().length === 0) {
+                  <p class="task-assignment-empty">No hay miembros disponibles para asignar.</p>
+                } @else {
+                  <div class="task-assignment-members">
+                    @for (member of householdMembers(); track member.membershipId) {
+                      <div class="task-assignment-member">
+                        <span class="task-assignment-member-name">
+                          {{ member.displayName }}
+                        </span>
+
+                        <p-button
+                          [label]="
+                            isMemberAssigned(task.id, member.membershipId) ? 'Quitar' : 'Asignar'
+                          "
+                          [icon]="
+                            isMemberAssigned(task.id, member.membershipId)
+                              ? 'pi pi-times'
+                              : 'pi pi-plus'
+                          "
+                          [severity]="
+                            isMemberAssigned(task.id, member.membershipId) ? 'secondary' : 'primary'
+                          "
+                          [outlined]="isMemberAssigned(task.id, member.membershipId)"
+                          size="small"
+                          (onClick)="toggleMemberAssignment(task.id, member.membershipId)"
+                          [loading]="isAssignmentOperationInProgress(task.id, member.membershipId)"
+                          [disabled]="isAssignmentOperationInProgress(task.id, member.membershipId)"
+                        />
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (taskAssignmentErrors()[task.id]) {
+                  <p class="field-error" role="alert">
+                    {{ taskAssignmentErrors()[task.id] }}
+                  </p>
+                }
+              </div>
+            }
           </div>
 
           @if (confirmingArchiveTaskId() === task.id) {

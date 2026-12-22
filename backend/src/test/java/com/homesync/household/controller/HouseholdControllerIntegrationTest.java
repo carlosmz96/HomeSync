@@ -1,6 +1,8 @@
 package com.homesync.household.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,12 +19,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.homesync.identity.entity.User;
 import com.homesync.identity.entity.UserStatus;
 import com.homesync.identity.repository.UserRepository;
 import com.homesync.shared.security.JwtService;
+import com.jayway.jsonpath.JsonPath;
 
 import lombok.RequiredArgsConstructor;
 
@@ -86,6 +90,38 @@ class HouseholdControllerIntegrationTest {
                         }
                         """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getHouseholdMembers_shouldReturnMembershipId_whenUserIsAuthenticated() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+
+        MvcResult result = mockMvc.perform(post("/api/v1/households")
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "name": "Mi hogar"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String householdId = JsonPath.read(
+                result.getResponse().getContentAsString(),
+                "$.id");
+
+        mockMvc.perform(get("/api/v1/households/{id}/members", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].membershipId").isNotEmpty())
+                .andExpect(jsonPath("$[0].userId").value(user.getId().toString()))
+                .andExpect(jsonPath("$[0].displayName").value("Usuario de prueba"))
+                .andExpect(jsonPath("$[0].email").value(user.getEmail()))
+                .andExpect(jsonPath("$[0].role").value("ADMIN"));
     }
 
     private User createUser() {

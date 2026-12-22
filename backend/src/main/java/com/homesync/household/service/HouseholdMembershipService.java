@@ -70,6 +70,7 @@ public class HouseholdMembershipService {
                     User user = usersById.get(membership.getUserId());
 
                     return new HouseholdMemberResponse(
+                            membership.getId(),
                             user.getId(),
                             user.getDisplayName(),
                             user.getEmail(),

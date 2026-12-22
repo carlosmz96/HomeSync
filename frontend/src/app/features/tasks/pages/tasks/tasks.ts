@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -16,6 +16,8 @@ import { CreateTaskRequest } from '../../data-access/models/create-task-request.
 import { UpdateTaskRequest } from '../../data-access/models/update-task-request.model';
 import { Task, TaskPriority, TaskStatus } from '../../data-access/models/task.model';
 import { TaskService } from '../../data-access/services/task.service';
+import { HouseholdMember } from '../../../households/data-access/models/household-member.model';
+import { TaskAssignment } from '../../data-access/models/task-assignment.model';
 
 @Component({
   selector: 'app-tasks',
@@ -104,6 +106,17 @@ export class TasksComponent {
   readonly taskArchiveErrors = signal<Record<string, string>>({});
 
   // ---------------------------------------------------------------------------
+  // Asignaciones
+  // ---------------------------------------------------------------------------
+
+  readonly householdMembers = signal<HouseholdMember[]>([]);
+  readonly taskAssignments = signal<Record<string, TaskAssignment[]>>({});
+  readonly assignmentsError = signal<string | null>(null);
+  readonly managingAssignmentsTaskId = signal<string | null>(null);
+  readonly assignmentOperationIds = signal<Set<string>>(new Set());
+  readonly taskAssignmentErrors = signal<Record<string, string>>({});
+
+  // ---------------------------------------------------------------------------
   // Ajuste de scroll para PrimeNG Select en dispositivos móviles
   // ---------------------------------------------------------------------------
 
@@ -124,6 +137,9 @@ export class TasksComponent {
 
       if (!householdId) {
         this.tasks.set([]);
+        this.householdMembers.set([]);
+        this.taskAssignments.set({});
+        this.assignmentsError.set(null);
         this.loading.set(false);
         this.error.set(null);
         return;
@@ -131,13 +147,73 @@ export class TasksComponent {
 
       this.loading.set(true);
       this.error.set(null);
+      this.assignmentsError.set(null);
 
-      const subscription = this.taskService
-        .getTasks(householdId)
-        .pipe(finalize(() => this.loading.set(false)))
+      const subscription = forkJoin({
+        tasks: this.taskService.getTasks(householdId),
+
+        members: this.householdService.getHouseholdMembers(householdId).pipe(
+          map((members) => ({ members, failed: false })),
+          catchError(() =>
+            of({
+              members: [] as HouseholdMember[],
+              failed: true,
+            }),
+          ),
+        ),
+      })
+        .pipe(
+          switchMap(({ tasks, members }) => {
+            const assignmentRequests = tasks.map((task) =>
+              this.taskService.getTaskAssignments(householdId, task.id).pipe(
+                map((assignments) => ({
+                  taskId: task.id,
+                  assignments,
+                  failed: false,
+                })),
+                catchError(() =>
+                  of({
+                    taskId: task.id,
+                    assignments: [] as TaskAssignment[],
+                    failed: true,
+                  }),
+                ),
+              ),
+            );
+
+            return (assignmentRequests.length > 0 ? forkJoin(assignmentRequests) : of([])).pipe(
+              map((results) => ({
+                tasks,
+                members: members.members,
+                membersFailed: members.failed,
+                assignments: results.reduce<Record<string, TaskAssignment[]>>(
+                  (accumulator, result) => {
+                    accumulator[result.taskId] = result.assignments;
+                    return accumulator;
+                  },
+                  {},
+                ),
+                assignmentsFailed: results.some((result) => result.failed),
+              })),
+            );
+          }),
+          finalize(() => this.loading.set(false)),
+        )
         .subscribe({
-          next: (tasks) => this.tasks.set(tasks),
-          error: () => this.error.set('No se han podido cargar las tareas.'),
+          next: (result) => {
+            this.tasks.set(result.tasks);
+            this.householdMembers.set(result.members);
+            this.taskAssignments.set(result.assignments);
+
+            if (result.membersFailed || result.assignmentsFailed) {
+              this.assignmentsError.set(
+                'No se ha podido cargar toda la información de los responsables.',
+              );
+            }
+          },
+          error: () => {
+            this.error.set('No se han podido cargar las tareas.');
+          },
         });
 
       onCleanup(() => subscription.unsubscribe());
@@ -413,6 +489,108 @@ export class TasksComponent {
           this.taskArchiveErrors.update((errors) => ({
             ...errors,
             [task.id]: 'No se ha podido archivar la tarea. Inténtalo de nuevo.',
+          }));
+        },
+      });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Asignaciones
+  // ---------------------------------------------------------------------------
+
+  getAssignedMembers(taskId: string): HouseholdMember[] {
+    const assignments = this.taskAssignments()[taskId] ?? [];
+    const members = this.householdMembers();
+
+    return assignments
+      .map((assignment) =>
+        members.find((member) => member.membershipId === assignment.membershipId),
+      )
+      .filter((member): member is HouseholdMember => member !== undefined);
+  }
+
+  getMemberInitials(displayName: string): string {
+    return displayName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
+  }
+
+  toggleAssignmentManager(taskId: string): void {
+    this.managingAssignmentsTaskId.update((current) => (current === taskId ? null : taskId));
+
+    this.taskAssignmentErrors.update((errors) => {
+      const updated = { ...errors };
+      delete updated[taskId];
+      return updated;
+    });
+  }
+
+  isMemberAssigned(taskId: string, membershipId: string): boolean {
+    return (this.taskAssignments()[taskId] ?? []).some(
+      (assignment) => assignment.membershipId === membershipId,
+    );
+  }
+
+  isAssignmentOperationInProgress(taskId: string, membershipId: string): boolean {
+    return this.assignmentOperationIds().has(`${taskId}:${membershipId}`);
+  }
+
+  toggleMemberAssignment(taskId: string, membershipId: string): void {
+    const householdId = this.selectedHousehold()?.id;
+    const operationId = `${taskId}:${membershipId}`;
+
+    if (!householdId || this.isAssignmentOperationInProgress(taskId, membershipId)) {
+      return;
+    }
+
+    const assignment = (this.taskAssignments()[taskId] ?? []).find(
+      (item) => item.membershipId === membershipId,
+    );
+
+    this.assignmentOperationIds.update((ids) => new Set(ids).add(operationId));
+
+    this.taskAssignmentErrors.update((errors) => {
+      const updated = { ...errors };
+      delete updated[taskId];
+      return updated;
+    });
+
+    const request$: Observable<TaskAssignment | null> = assignment
+      ? this.taskService.unassignTask(householdId, taskId, assignment.id).pipe(map(() => null))
+      : this.taskService
+          .assignTask(householdId, taskId, { membershipId })
+          .pipe(map((createdAssignment) => createdAssignment));
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.assignmentOperationIds.update((ids) => {
+            const updated = new Set(ids);
+            updated.delete(operationId);
+            return updated;
+          });
+        }),
+      )
+      .subscribe({
+        next: (result) => {
+          this.taskAssignments.update((current) => {
+            const assignments = current[taskId] ?? [];
+
+            return {
+              ...current,
+              [taskId]: result
+                ? [...assignments, result]
+                : assignments.filter((item) => item.id !== assignment?.id),
+            };
+          });
+        },
+        error: () => {
+          this.taskAssignmentErrors.update((errors) => ({
+            ...errors,
+            [taskId]: 'No se ha podido actualizar la asignación. Inténtalo de nuevo.',
           }));
         },
       });

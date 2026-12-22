@@ -1,3 +1,9 @@
+:host {
+  display: block;
+}
+
+// Contenedor principal
+
 .household-detail {
   display: flex;
   flex-direction: column;
@@ -5,53 +11,73 @@
   width: 100%;
 }
 
-.household-header,
-.section-header {
+// Encabezado
+
+.household-detail-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 16px;
+
+  h1 {
+    margin: 0.5rem 0;
+    color: var(--hs-text);
+    font-size: 1.8rem;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+    color: var(--hs-text-secondary);
+    line-height: 1.45;
+  }
 }
 
 .eyebrow {
+  color: var(--hs-primary);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--hs-primary);
 }
 
-h1 {
-  margin: 0.5rem 0;
-  font-size: 1.8rem;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.household-header p,
-.section-header p,
-.invitations-section p {
-  margin: 0.4rem 0 0;
-  color: var(--hs-text-secondary);
-  line-height: 1.45;
-}
-
-.role-badge,
-.member-role {
+.back-link {
   display: inline-flex;
   align-items: center;
-  width: fit-content;
-  padding: 0.2rem 0.5rem;
-  border-radius: 999px;
-  background: var(--hs-primary-soft);
-  color: var(--hs-primary);
-  font-size: 0.7rem;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--hs-text-secondary);
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.4;
-  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: var(--hs-primary);
+  }
 }
+
+// Encabezados de secciones
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h2 {
+    margin: 0;
+    color: var(--hs-text);
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+    color: var(--hs-text-secondary);
+    line-height: 1.45;
+  }
+}
+
+// Miembros e invitaciones
 
 .members-section,
 .invitations-section {
@@ -65,6 +91,8 @@ h2 {
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+// Lista de miembros
 
 .members-list {
   display: flex;
@@ -80,13 +108,6 @@ h2 {
   border: 1px solid var(--hs-border);
   border-radius: var(--hs-radius-md);
   background: var(--hs-surface);
-}
-
-.member-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
 }
 
 .member-avatar {
@@ -115,6 +136,35 @@ h2 {
   }
 }
 
+.member-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+
+  strong {
+    color: var(--hs-text);
+  }
+}
+
+.role-badge,
+.member-role {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--hs-primary-soft);
+  color: var(--hs-primary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+// Estados y mensajes
+
 .state-message,
 .empty-message {
   padding: 1.5rem;
@@ -125,59 +175,7 @@ h2 {
   color: var(--p-red-500);
 }
 
-@media (max-width: 600px) {
-  .household-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .member-item {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-
-  .member-avatar {
-    grid-row: 1;
-  }
-
-  .member-info {
-    grid-column: 2;
-  }
-
-  .member-role {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .member-heading {
-    flex-wrap: wrap;
-  }
-
-  .invitation-link-control {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .invitation-link-control p-button {
-    width: 100%;
-    align-self: stretch;
-  }
-}
-
-@media (min-width: 601px) {
-  .member-item {
-    position: relative;
-  }
-
-  .member-heading {
-    flex: 1;
-  }
-
-  .member-role {
-    margin-left: auto;
-  }
-}
+// Invitaciones
 
 .invitation-error {
   margin: 0;
@@ -221,10 +219,15 @@ h2 {
   gap: 0.75rem;
   width: 100%;
   min-width: 0;
-}
 
-.invitation-link-control p-button {
-  align-self: flex-start;
+  input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  p-button {
+    flex-shrink: 0;
+  }
 }
 
 .invitation-expiration {
@@ -233,18 +236,30 @@ h2 {
   font-size: 0.8rem;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 24px;
-  color: var(--hs-text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.2s ease;
+// Responsive
 
-  &:hover {
-    color: var(--hs-primary);
+@media (max-width: 700px) {
+  .household-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .back-link {
+    order: 1;
+  }
+
+  .member-item {
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+
+  .invitation-link-control {
+    align-items: stretch;
+    flex-direction: column;
+
+    p-button {
+      width: 100%;
+    }
   }
 }
