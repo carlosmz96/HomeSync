@@ -1,16 +1,15 @@
 package com.homesync.task.controller;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static com.homesync.shared.security.CsrfTestSupport.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import static com.homesync.shared.security.CsrfTestSupport.csrf;
-
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +29,7 @@ import com.homesync.identity.repository.UserRepository;
 import com.homesync.shared.security.JwtService;
 import com.jayway.jsonpath.JsonPath;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 @SpringBootTest
@@ -42,6 +42,7 @@ class TaskControllerIntegrationTest {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final EntityManager entityManager;
 
     @Test
     void createTask_shouldReturnCreated_whenRequestIsValid() throws Exception {
@@ -292,6 +293,397 @@ class TaskControllerIntegrationTest {
                 "/api/v1/households/{householdId}/tasks/archived",
                 householdId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + outsiderToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void assignTask_shouldReturnCreated_whenMemberIsActive() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+        UUID householdId = createHousehold(token);
+
+        // Crear tarea
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(),
+                "$.id"));
+
+        // Obtener el membershipId del usuario del hogar
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        UUID membershipId = UUID.fromString(JsonPath.read(
+                membersResult.getResponse().getContentAsString(),
+                "$[0].membershipId"));
+
+        // Asignar miembro a la tarea
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "membershipId": "%s"
+                        }
+                        """.formatted(membershipId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.householdId").value(householdId.toString()))
+                .andExpect(jsonPath("$.taskId").value(taskId.toString()))
+                .andExpect(jsonPath("$.membershipId").value(membershipId.toString()))
+                .andExpect(jsonPath("$.assignedAt").isNotEmpty());
+    }
+
+    @Test
+    void getTaskAssignments_shouldReturnAssignedMembers() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+        UUID householdId = createHousehold(token);
+
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(), "$.id"));
+
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        UUID membershipId = UUID.fromString(JsonPath.read(
+                membersResult.getResponse().getContentAsString(),
+                "$[0].membershipId"));
+
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "membershipId": "%s"
+                        }
+                        """.formatted(membershipId)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].membershipId").value(membershipId.toString()))
+                .andExpect(jsonPath("$[0].taskId").value(taskId.toString()));
+    }
+
+    @Test
+    void unassignTask_shouldReturnNoContentAndRemoveAssignment() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+        UUID householdId = createHousehold(token);
+
+        // Crear tarea
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(), "$.id"));
+
+        // Obtener membershipId
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        UUID membershipId = UUID.fromString(JsonPath.read(
+                membersResult.getResponse().getContentAsString(),
+                "$[0].membershipId"));
+
+        // Asignar miembro
+        MvcResult assignmentResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "membershipId": "%s"
+                        }
+                        """.formatted(membershipId)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID assignmentId = UUID.fromString(JsonPath.read(
+                assignmentResult.getResponse().getContentAsString(), "$.id"));
+
+        // Desasignar miembro
+        mockMvc.perform(delete(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments/{assignmentId}",
+                householdId, taskId, assignmentId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // Comprobar que ya no aparece entre las asignaciones activas
+        mockMvc.perform(get(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void assignTask_shouldReturnConflict_whenMemberIsAlreadyAssigned() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+        UUID householdId = createHousehold(token);
+
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(), "$.id"));
+
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        UUID membershipId = UUID.fromString(JsonPath.read(
+                membersResult.getResponse().getContentAsString(),
+                "$[0].membershipId"));
+
+        String requestBody = """
+                {
+                    "membershipId": "%s"
+                }
+                """.formatted(membershipId);
+
+        // Primera asignación: correcta
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isCreated());
+
+        // Segunda asignación: conflicto
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestBody))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void assignTask_shouldReturnNotFound_whenMemberBelongsToAnotherHousehold() throws Exception {
+        // Usuario propietario del hogar A
+        User userA = createUser();
+        String tokenA = jwtService.generateToken(userA);
+        UUID householdA = createHousehold(tokenA);
+
+        // Usuario propietario del hogar B
+        User userB = createUser();
+        String tokenB = jwtService.generateToken(userB);
+        UUID householdB = createHousehold(tokenB);
+
+        // Crear tarea en el hogar A
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdA)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(), "$.id"));
+
+        // Obtener membresía del usuario B
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdB)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        UUID membershipId = UUID.fromString(JsonPath.read(
+                membersResult.getResponse().getContentAsString(),
+                "$[0].membershipId"));
+
+        // Intentar asignar el miembro B a una tarea del hogar A
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdA, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "membershipId": "%s"
+                        }
+                        """.formatted(membershipId)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void assignTask_shouldReturnNotFound_whenMembershipIsInactive() throws Exception {
+        // Crear hogar y usuario administrador
+        User admin = createUser();
+        String adminToken = jwtService.generateToken(admin);
+        UUID householdId = createHousehold(adminToken);
+
+        // Crear tarea
+        MvcResult taskResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "title": "Limpiar la cocina",
+                            "priority": "MEDIUM"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID taskId = UUID.fromString(JsonPath.read(
+                taskResult.getResponse().getContentAsString(), "$.id"));
+
+        // Crear segundo usuario
+        User member = createUser();
+        String memberToken = jwtService.generateToken(member);
+
+        // Administrador genera invitación
+        MvcResult invitationResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/invitations", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String invitationToken = JsonPath.read(
+                invitationResult.getResponse().getContentAsString(),
+                "$.token");
+
+        // Segundo usuario acepta la invitación
+        mockMvc.perform(post("/api/v1/households/invitations/accept")
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + memberToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "token": "%s"
+                        }
+                        """.formatted(invitationToken)))
+                .andExpect(status().isOk());
+
+        // Obtener membershipId antes de abandonar el hogar
+        MvcResult membersResult = mockMvc.perform(get(
+                "/api/v1/households/{householdId}/members", householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String membersJson = membersResult.getResponse().getContentAsString();
+
+        List<String> membershipIds = JsonPath.read(
+                membersJson,
+                "$[?(@.userId == '%s')].membershipId"
+                        .formatted(member.getId()));
+
+        UUID membershipId = UUID.fromString(membershipIds.get(0));
+
+        // El segundo usuario abandona el hogar
+        mockMvc.perform(delete(
+                "/api/v1/households/{householdId}/members/me", householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + memberToken))
+                .andExpect(status().isNoContent());
+
+        entityManager.clear();
+
+        // El administrador intenta asignar la membresía inactiva
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/tasks/{taskId}/assignments",
+                householdId, taskId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "membershipId": "%s"
+                        }
+                        """.formatted(membershipId)))
                 .andExpect(status().isNotFound());
     }
 
