@@ -93,6 +93,21 @@ public class ShoppingListService {
     }
 
     @Transactional
+    public ShoppingListResponse restoreList(UUID householdId, UUID listId) {
+        householdService.getHouseholdById(householdId);
+
+        ShoppingList list = findList(householdId, listId);
+
+        if (list.getStatus() != ShoppingListStatus.ARCHIVED) {
+            throw new ShoppingListNotFoundException(listId);
+        }
+
+        list.restore();
+
+        return ShoppingListResponse.from(shoppingListRepository.save(list));
+    }
+
+    @Transactional
     public ShoppingListResponse reuseList(UUID householdId, UUID listId) {
         householdService.getHouseholdById(householdId);
 

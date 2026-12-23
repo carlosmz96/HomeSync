@@ -154,6 +154,41 @@ class ShoppingListServiceTest {
     }
 
     @Test
+    void restoreList_shouldRestoreArchivedList() {
+        ShoppingList list = createList(ShoppingListStatus.ARCHIVED);
+
+        when(shoppingListRepository.findByIdAndHouseholdId(listId, householdId))
+                .thenReturn(Optional.of(list));
+
+        when(shoppingListRepository.save(any(ShoppingList.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = shoppingListService.restoreList(householdId, listId);
+
+        assertEquals(ShoppingListStatus.ACTIVE, response.status());
+        assertEquals(ShoppingListStatus.ACTIVE, list.getStatus());
+        assertNull(list.getArchivedAt());
+        assertNotNull(list.getUpdatedAt());
+
+        verify(householdService).getHouseholdById(householdId);
+        verify(shoppingListRepository).save(list);
+    }
+
+    @Test
+    void restoreList_shouldThrowWhenListIsAlreadyActive() {
+        ShoppingList list = createList(ShoppingListStatus.ACTIVE);
+
+        when(shoppingListRepository.findByIdAndHouseholdId(listId, householdId))
+                .thenReturn(Optional.of(list));
+
+        assertThrows(
+                ShoppingListNotFoundException.class,
+                () -> shoppingListService.restoreList(householdId, listId));
+
+        verify(shoppingListRepository, never()).save(any(ShoppingList.class));
+    }
+
+    @Test
     void reuseList_shouldCreateNewListAndCopyItemsAsPending() {
         ShoppingList originalList = createList(ShoppingListStatus.ACTIVE);
 

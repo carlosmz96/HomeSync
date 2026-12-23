@@ -71,4 +71,12 @@ public class ShoppingList {
         this.updatedAt = now;
     }
 
+    public void restore() {
+        OffsetDateTime now = OffsetDateTime.now(DEFAULT_ZONE);
+
+        this.status = ShoppingListStatus.ACTIVE;
+        this.archivedAt = null;
+        this.updatedAt = now;
+    }
+
 }

@@ -286,6 +286,64 @@ class ShoppingListControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void restoreList_shouldRestoreArchivedList() throws Exception {
+        User user = createUser();
+        String token = jwtService.generateToken(user);
+        UUID householdId = createHousehold(token);
+
+        MvcResult createResult = mockMvc.perform(post(
+                "/api/v1/households/{householdId}/shopping-lists",
+                householdId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "name": "Compra semanal"
+                        }
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        UUID listId = UUID.fromString(JsonPath.read(
+                createResult.getResponse().getContentAsString(), "$.id"));
+
+        mockMvc.perform(delete(
+                "/api/v1/households/{householdId}/shopping-lists/{listId}",
+                householdId, listId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post(
+                "/api/v1/households/{householdId}/shopping-lists/{listId}/restore",
+                householdId, listId)
+                .with(csrf())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(listId.toString()))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.archivedAt").isEmpty());
+
+        // Verify that the list is available again among active lists.
+        mockMvc.perform(get(
+                "/api/v1/households/{householdId}/shopping-lists",
+                householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(listId.toString()));
+
+        // Verify that the list is no longer archived.
+        mockMvc.perform(get(
+                "/api/v1/households/{householdId}/shopping-lists/archived",
+                householdId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
     private UUID createHousehold(String token) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/households")
                 .with(csrf())

@@ -77,4 +77,12 @@ public class ShoppingListController {
         shoppingListService.archiveList(householdId, listId);
     }
 
+    @PostMapping("/{listId}/restore")
+    public ShoppingListResponse restoreList(
+            @PathVariable UUID householdId,
+            @PathVariable UUID listId) {
+
+        return shoppingListService.restoreList(householdId, listId);
+    }
+
 }
