@@ -1,0 +1,236 @@
+<section class="page">
+  <header class="shopping-header">
+    <div>
+      @if (showArchivedLists()) {
+        <button type="button" class="back-link" (click)="backToActiveLists()">
+          <i class="pi pi-arrow-left"></i>
+          Volver a las listas
+        </button>
+
+        <h1>Listas archivadas</h1>
+        <p>Consulta las listas de compra archivadas de tu hogar.</p>
+      } @else {
+        <h1>Compra</h1>
+        <p>Gestiona las listas de compra de tu hogar.</p>
+      }
+    </div>
+
+    @if (!showArchivedLists()) {
+      <div class="shopping-header-actions">
+        <p-button
+          label="Archivadas"
+          icon="pi pi-folder"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="openArchivedLists()"
+          [disabled]="!householdId() || showCreateForm()"
+        />
+
+        <p-button
+          label="Nueva lista"
+          icon="pi pi-plus"
+          (onClick)="openCreateForm()"
+          [disabled]="!householdId() || showCreateForm()"
+        />
+      </div>
+    }
+  </header>
+
+  @if (showCreateForm() && !showArchivedLists()) {
+    <section class="shopping-form-card">
+      <h2>{{ editingListId() ? 'Renombrar lista' : 'Nueva lista' }}</h2>
+
+      <form [formGroup]="listForm" (ngSubmit)="editingListId() ? renameList() : createList()">
+        <div class="form-field">
+          <label for="shopping-list-name">Nombre de la lista *</label>
+
+          <input
+            id="shopping-list-name"
+            pInputText
+            type="text"
+            formControlName="name"
+            placeholder="Ej. Compra semanal"
+            maxlength="120"
+            autocomplete="off"
+          />
+
+          @if (listForm.controls.name.touched && listForm.controls.name.hasError('required')) {
+            <small class="field-error">El nombre es obligatorio.</small>
+          } @else if (
+            listForm.controls.name.touched && listForm.controls.name.hasError('pattern')
+          ) {
+            <small class="field-error">Introduce un nombre válido.</small>
+          } @else if (
+            listForm.controls.name.touched && listForm.controls.name.hasError('maxlength')
+          ) {
+            <small class="field-error">Máximo 120 caracteres.</small>
+          }
+        </div>
+
+        @if (createError() || updateListError()) {
+          <p class="form-error" role="alert">
+            {{ editingListId() ? updateListError() : createError() }}
+          </p>
+        }
+
+        <div class="form-actions">
+          <p-button
+            label="Cancelar"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (onClick)="cancelCreate()"
+            [disabled]="saving()"
+          />
+
+          <p-button
+            [label]="editingListId() ? 'Guardar cambios' : 'Crear lista'"
+            [icon]="editingListId() ? 'pi pi-save' : 'pi pi-check'"
+            type="submit"
+            [loading]="saving()"
+            [disabled]="listForm.invalid || saving()"
+          />
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (showArchivedLists()) {
+    <section class="archived-lists-section">
+      @if (loadingArchivedLists()) {
+        <p class="shopping-message">Cargando listas archivadas...</p>
+      } @else if (archivedListsError()) {
+        <div class="shopping-message shopping-error" role="alert">
+          <p>{{ archivedListsError() }}</p>
+          <p-button label="Reintentar" icon="pi pi-refresh" (onClick)="retryLoadArchivedLists()" />
+        </div>
+      } @else if (archivedLists().length === 0) {
+        <div class="shopping-empty">
+          <i class="pi pi-folder-open"></i>
+          <h2>No hay listas archivadas</h2>
+          <p>Cuando archives una lista aparecerá aquí.</p>
+        </div>
+      } @else {
+        <div class="shopping-lists">
+          @for (list of archivedLists(); track list.id) {
+            <article class="shopping-list-card archived-list-card">
+              <div class="shopping-list-open">
+                <div>
+                  <h2>{{ list.name }}</h2>
+                  <small>Archivada el {{ list.archivedAt | date: 'dd/MM/yyyy' }}</small>
+                </div>
+              </div>
+
+              <div class="shopping-list-actions">
+                <button
+                  type="button"
+                  class="shopping-item-action"
+                  aria-label="Desarchivar lista"
+                  title="Desarchivar lista"
+                  [disabled]="restoringList()"
+                  (click)="restoreList(list)"
+                >
+                  @if (restoringListId() === list.id) {
+                    <i class="pi pi-spin pi-spinner"></i>
+                  } @else {
+                    <i class="pi pi-folder-open"></i>
+                  }
+                </button>
+              </div>
+
+              @if (restoreListError() && restoreListErrorId() === list.id) {
+                <small class="field-error" role="alert">{{ restoreListError() }}</small>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    @if (!householdId()) {
+      <p class="shopping-message">Selecciona un hogar para consultar sus listas de compra.</p>
+    } @else if (loading()) {
+      <p class="shopping-message">Cargando listas...</p>
+    } @else if (error()) {
+      <div class="shopping-message shopping-error" role="alert">
+        <p>{{ error() }}</p>
+        <p-button label="Reintentar" icon="pi pi-refresh" (onClick)="retryLoadLists()" />
+      </div>
+    } @else if (lists().length === 0 && !showCreateForm()) {
+      <div class="shopping-empty">
+        <i class="pi pi-shopping-cart"></i>
+        <h2>¡Tu compra empieza aquí!</h2>
+        <p>Aún no hay listas de compra en este hogar.</p>
+        <p-button label="Crear primera lista" icon="pi pi-plus" (onClick)="openCreateForm()" />
+      </div>
+    } @else {
+      <div class="shopping-lists">
+        @for (list of lists(); track list.id) {
+          <article class="shopping-list-card">
+            <button type="button" class="shopping-list-open" (click)="openList(list)">
+              <div>
+                <h2>{{ list.name }}</h2>
+                <small>Creada el {{ list.createdAt | date: 'dd/MM/yyyy' }}</small>
+              </div>
+              <i class="pi pi-chevron-right"></i>
+            </button>
+
+            <div class="shopping-list-actions">
+              <button
+                type="button"
+                class="shopping-item-action"
+                aria-label="Renombrar lista"
+                title="Renombrar lista"
+                [disabled]="showCreateForm() || archivingList()"
+                (click)="openRenameForm(list)"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+
+              <button
+                type="button"
+                class="shopping-item-action delete"
+                aria-label="Archivar lista"
+                title="Archivar lista"
+                [disabled]="showCreateForm() || archivingList()"
+                (click)="requestArchiveList(list.id)"
+              >
+                <i class="pi pi-folder"></i>
+              </button>
+            </div>
+
+            @if (archivingListId() === list.id) {
+              <div class="shopping-list-confirmation">
+                <p>¿Archivar «{{ list.name }}»? Podrás consultarla y reutilizarla más adelante.</p>
+
+                @if (archiveListError()) {
+                  <small class="field-error" role="alert">{{ archiveListError() }}</small>
+                }
+
+                <div>
+                  <p-button
+                    label="Cancelar"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="cancelArchiveList()"
+                    [disabled]="archivingList()"
+                  />
+
+                  <p-button
+                    label="Archivar"
+                    icon="pi pi-folder"
+                    severity="danger"
+                    size="small"
+                    (onClick)="confirmArchiveList(list)"
+                    [loading]="archivingList()"
+                  />
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

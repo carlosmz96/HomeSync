@@ -1,0 +1,265 @@
+@if (showCreateItemForm()) {
+  <section class="shopping-form-card">
+    <h2>{{ editingItemId() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+
+    <form [formGroup]="itemForm" (ngSubmit)="editingItemId() ? updateItem() : createItem()">
+      <div class="form-field">
+        <label for="shopping-item-name">Nombre *</label>
+        <input
+          id="shopping-item-name"
+          pInputText
+          type="text"
+          formControlName="name"
+          placeholder="Ej. Leche"
+          maxlength="200"
+          autocomplete="off"
+        />
+
+        @if (itemForm.controls.name.touched && itemForm.controls.name.invalid) {
+          <small class="field-error">Introduce un nombre válido (máximo 200 caracteres).</small>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="shopping-item-quantity">Cantidad</label>
+          <input
+            id="shopping-item-quantity"
+            pInputText
+            type="number"
+            formControlName="quantity"
+            min="0.01"
+            max="99999999.99"
+            step="0.01"
+            placeholder="Ej. 2"
+          />
+
+          @if (itemForm.controls.quantity.touched && itemForm.controls.quantity.invalid) {
+            <small class="field-error">La cantidad debe ser mayor que cero.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="shopping-item-unit">Unidad</label>
+          <input
+            id="shopping-item-unit"
+            pInputText
+            type="text"
+            formControlName="unit"
+            maxlength="30"
+            placeholder="Ej. litros, kg, unidades"
+          />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="shopping-item-category">Categoría</label>
+        <input
+          id="shopping-item-category"
+          pInputText
+          type="text"
+          formControlName="category"
+          maxlength="60"
+          placeholder="Ej. Lácteos"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="shopping-item-note">Nota</label>
+        <textarea
+          id="shopping-item-note"
+          formControlName="note"
+          rows="3"
+          maxlength="5000"
+          placeholder="Detalles adicionales..."
+        ></textarea>
+      </div>
+
+      @if (createItemError() || updateItemError()) {
+        <p class="form-error" role="alert">
+          {{ editingItemId() ? updateItemError() : createItemError() }}
+        </p>
+      }
+
+      <div class="form-actions">
+        <p-button
+          label="Cancelar"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          (onClick)="cancelCreateItem()"
+          [disabled]="savingItem() || updatingItem()"
+        />
+
+        <p-button
+          [label]="editingItemId() ? 'Guardar cambios' : 'Crear producto'"
+          [icon]="editingItemId() ? 'pi pi-save' : 'pi pi-check'"
+          type="submit"
+          [loading]="savingItem() || updatingItem()"
+          [disabled]="itemForm.invalid || savingItem() || updatingItem()"
+        />
+      </div>
+    </form>
+  </section>
+}
+
+<div class="shopping-filters" role="group" aria-label="Filtrar productos">
+  <button
+    type="button"
+    [class.active]="itemFilter() === 'ALL'"
+    [attr.aria-pressed]="itemFilter() === 'ALL'"
+    (click)="setItemFilter('ALL')"
+  >
+    Todos
+  </button>
+
+  <button
+    type="button"
+    [class.active]="itemFilter() === 'PENDING'"
+    [attr.aria-pressed]="itemFilter() === 'PENDING'"
+    (click)="setItemFilter('PENDING')"
+  >
+    Pendientes
+  </button>
+
+  <button
+    type="button"
+    [class.active]="itemFilter() === 'PURCHASED'"
+    [attr.aria-pressed]="itemFilter() === 'PURCHASED'"
+    (click)="setItemFilter('PURCHASED')"
+  >
+    Comprados
+  </button>
+</div>
+
+@if (loadingItems()) {
+  <p class="shopping-message">Cargando productos...</p>
+} @else if (itemsError()) {
+  <div class="shopping-message shopping-error" role="alert">
+    <p>{{ itemsError() }}</p>
+    <p-button label="Reintentar" icon="pi pi-refresh" (onClick)="retryLoadItems()" />
+  </div>
+} @else if (items().length === 0 && itemFilter() === 'ALL' && !showCreateItemForm()) {
+  <div class="shopping-empty">
+    <i class="pi pi-shopping-basket"></i>
+    <h2>Lista vacía</h2>
+    <p>Añade los productos que necesitas comprar.</p>
+    <p-button label="Añadir primer producto" icon="pi pi-plus" (onClick)="openCreateItemForm()" />
+  </div>
+} @else {
+  <div class="shopping-items">
+    @for (item of items(); track item.id) {
+      <article class="shopping-item-card">
+        <div class="shopping-item-info">
+          <h2 [class.purchased]="item.purchased">{{ item.name }}</h2>
+
+          @if (item.quantity !== null) {
+            <small>{{ item.quantity }}{{ item.unit ? ' ' + item.unit : '' }}</small>
+          }
+
+          @if (item.category) {
+            <small class="shopping-item-category">{{ item.category }}</small>
+          }
+
+          @if (item.note) {
+            <p>{{ item.note }}</p>
+          }
+
+          @if (itemStatusErrors()[item.id]) {
+            <small class="field-error" role="alert">{{ itemStatusErrors()[item.id] }}</small>
+          }
+        </div>
+
+        <div class="shopping-item-actions">
+          <button
+            type="button"
+            class="shopping-item-toggle"
+            [class.purchased]="item.purchased"
+            [attr.aria-pressed]="item.purchased"
+            [disabled]="isUpdatingItem(item.id) || deletingItemId() === item.id"
+            (click)="togglePurchased(item)"
+          >
+            @if (isUpdatingItem(item.id)) {
+              <i class="pi pi-spin pi-spinner"></i>
+            } @else if (item.purchased) {
+              <i class="pi pi-check-circle"></i>
+            } @else {
+              <i class="pi pi-circle"></i>
+            }
+
+            {{ item.purchased ? 'Comprado' : 'Pendiente' }}
+          </button>
+
+          <button
+            type="button"
+            class="shopping-item-action"
+            aria-label="Editar producto"
+            title="Editar producto"
+            [disabled]="showCreateItemForm() || deletingItemId() === item.id"
+            (click)="openEditItemForm(item)"
+          >
+            <i class="pi pi-pencil"></i>
+          </button>
+
+          <button
+            type="button"
+            class="shopping-item-action delete"
+            aria-label="Eliminar producto"
+            title="Eliminar producto"
+            [disabled]="showCreateItemForm() || deletingItem()"
+            (click)="requestDeleteItem(item.id)"
+          >
+            <i class="pi pi-trash"></i>
+          </button>
+        </div>
+
+        @if (deletingItemId() === item.id) {
+          <div class="shopping-item-confirmation">
+            <div class="confirmation-message">
+              <i class="pi pi-exclamation-triangle"></i>
+              <div>
+                <strong>¿Eliminar este producto?</strong>
+                <p>Vas a eliminar «{{ item.name }}». Esta acción no se puede deshacer.</p>
+
+                @if (deleteItemError()) {
+                  <small class="field-error" role="alert">{{ deleteItemError() }}</small>
+                }
+              </div>
+            </div>
+
+            <div class="confirmation-actions">
+              <p-button
+                label="Cancelar"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="cancelDeleteItem()"
+                [disabled]="deletingItem()"
+              />
+
+              <p-button
+                label="Sí, eliminar"
+                icon="pi pi-trash"
+                severity="danger"
+                size="small"
+                (onClick)="confirmDeleteItem(item)"
+                [loading]="deletingItem()"
+              />
+            </div>
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="shopping-empty">
+        <h2>No hay productos en esta vista</h2>
+        <p>
+          @if (itemFilter() === 'PENDING') {
+            No tienes productos pendientes.
+          } @else if (itemFilter() === 'PURCHASED') {
+            Todavía no has comprado ningún producto.
+          }
+        </p>
+      </div>
+    }
+  </div>
+}

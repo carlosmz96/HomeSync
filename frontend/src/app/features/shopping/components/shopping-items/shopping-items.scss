@@ -1,0 +1,356 @@
+// Formularios
+
+.shopping-form-card {
+  max-width: 520px;
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--hs-border);
+  border-radius: 12px;
+  background: var(--hs-surface);
+
+  h2 {
+    margin-top: 0;
+    font-size: 18px;
+  }
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    color: var(--hs-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+  }
+
+  textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--hs-border);
+    border-radius: 8px;
+    background: var(--hs-surface);
+    color: var(--hs-text);
+    font: inherit;
+    resize: vertical;
+  }
+}
+
+.field-error,
+.form-error {
+  color: var(--hs-danger, #dc2626);
+  font-size: 12px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+// Estados: mensajes, errores y vacío
+
+.shopping-message {
+  padding: 24px;
+  color: var(--hs-text-secondary);
+  text-align: center;
+}
+
+.shopping-error {
+  color: var(--hs-danger, #dc2626);
+}
+
+.shopping-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 20px;
+  text-align: center;
+
+  > i {
+    color: var(--hs-text-secondary);
+    font-size: 36px;
+  }
+
+  h2 {
+    margin-bottom: 0;
+    color: var(--hs-text);
+    font-size: 20px;
+  }
+
+  p {
+    margin-bottom: 20px;
+  }
+}
+
+// Productos
+
+.shopping-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shopping-item-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--hs-border);
+  border-radius: 12px;
+  background: var(--hs-surface);
+
+  h2 {
+    margin: 0 0 6px;
+    color: var(--hs-text);
+    font-size: 15px;
+  }
+
+  small {
+    color: var(--hs-text-secondary);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.shopping-item-info {
+  min-width: 0;
+  flex: 1;
+
+  h2.purchased {
+    color: var(--hs-text-secondary);
+    text-decoration: line-through;
+  }
+
+  > p {
+    margin: 6px 0 0;
+  }
+}
+
+.shopping-item-category {
+  display: block;
+  margin-top: 5px;
+}
+
+.shopping-item-status {
+  flex-shrink: 0;
+  color: var(--hs-text-secondary);
+  font-size: 12px;
+}
+
+// Espaciado del formulario de productos
+
+.shopping-form-card form > .form-field,
+.shopping-form-card form > .form-row {
+  margin-bottom: 16px;
+}
+
+.shopping-form-card form > .form-actions {
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+// Filtros
+
+.shopping-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  button {
+    padding: 8px 16px;
+    border: 1px solid var(--hs-border);
+    border-radius: 20px;
+    background: var(--hs-surface);
+    color: var(--hs-text-secondary);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--hs-primary);
+    }
+
+    &.active {
+      border-color: var(--hs-primary);
+      background: var(--hs-primary);
+      color: white;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+}
+
+// Acciones de productos
+
+.shopping-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shopping-item-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--hs-border);
+  border-radius: 8px;
+  background: var(--hs-surface);
+  color: var(--hs-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &.purchased {
+    border-color: var(--hs-primary);
+    color: var(--hs-primary);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+.shopping-item-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hs-border);
+  border-radius: 8px;
+  background: var(--hs-surface);
+  color: var(--hs-text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--hs-primary);
+    color: var(--hs-primary);
+  }
+
+  &.delete:hover:not(:disabled) {
+    border-color: var(--hs-danger, #dc2626);
+    color: var(--hs-danger, #dc2626);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+// Confirmación de eliminación
+
+.shopping-item-confirmation {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--hs-danger, #dc2626) 20%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hs-danger, #dc2626) 5%, var(--hs-surface));
+}
+
+.confirmation-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+
+  > i {
+    margin-top: 2px;
+    color: var(--hs-danger, #dc2626);
+    font-size: 20px;
+  }
+
+  strong {
+    color: var(--hs-text);
+    font-size: 14px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+}
+
+.confirmation-actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+// Responsive
+
+@media (max-width: 600px) {
+  .shopping-form-card {
+    padding: 16px;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .shopping-item-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .shopping-item-toggle {
+    padding: 7px 9px;
+  }
+
+  .shopping-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .shopping-item-confirmation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .confirmation-actions {
+    width: 100%;
+    margin-left: 0;
+
+    p-button {
+      flex: 1;
+    }
+  }
+}
