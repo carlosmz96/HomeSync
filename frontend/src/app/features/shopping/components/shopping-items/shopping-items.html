@@ -103,6 +103,15 @@
   </section>
 }
 
+<div class="shopping-items-toolbar">
+  <p-button
+    label="Añadir producto"
+    icon="pi pi-plus"
+    (onClick)="openCreateItemForm()"
+    [disabled]="showCreateItemForm()"
+  />
+</div>
+
 <div class="shopping-filters" role="group" aria-label="Filtrar productos">
   <button
     type="button"

@@ -223,6 +223,17 @@ describe('ShoppingItemsComponent', () => {
       );
       expect(component.savingItem()).toBe(false);
     });
+
+    it('should open the create form when clicking the add item button', async () => {
+      const button = fixture.nativeElement.querySelector(
+        '.shopping-items-toolbar p-button button',
+      ) as HTMLButtonElement;
+
+      button.click();
+      await stabilize();
+
+      expect(component.showCreateItemForm()).toBe(true);
+    });
   });
 
   // Edición

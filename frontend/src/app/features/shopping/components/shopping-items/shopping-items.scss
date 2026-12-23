@@ -131,6 +131,12 @@
   }
 }
 
+.shopping-items-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
 .shopping-item-info {
   min-width: 0;
   flex: 1;
