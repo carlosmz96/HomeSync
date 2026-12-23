@@ -15,6 +15,8 @@ import com.homesync.identity.exception.AccountNotActiveException;
 import com.homesync.identity.exception.EmailAlreadyRegisteredException;
 import com.homesync.identity.exception.InvalidCredentialsException;
 import com.homesync.identity.exception.InvalidEmailVerificationTokenException;
+import com.homesync.shopping.exception.ShoppingItemNotFoundException;
+import com.homesync.shopping.exception.ShoppingListNotFoundException;
 import com.homesync.task.exception.TaskNotFoundException;
 
 @RestControllerAdvice
@@ -112,6 +114,30 @@ public class GlobalExceptionHandler {
 
         problem.setTitle("Tarea no encontrada");
         problem.setDetail("La tarea solicitada no existe o no está disponible.");
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler(ShoppingListNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleShoppingListNotFound(
+            ShoppingListNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+
+        problem.setTitle("Lista de compra no encontrada");
+        problem.setDetail("La lista solicitada no existe o no está disponible.");
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler(ShoppingItemNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleShoppingItemNotFound(
+            ShoppingItemNotFoundException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+
+        problem.setTitle("Producto de compra no encontrado");
+        problem.setDetail("El producto de compra solicitado no existe o no está disponible.");
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
