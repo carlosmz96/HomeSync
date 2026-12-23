@@ -45,9 +45,9 @@ public class ShoppingItemController {
     public List<ShoppingItemResponse> getItems(
             @PathVariable UUID householdId,
             @PathVariable UUID listId,
-            @RequestParam(defaultValue = "ALL") ShoppingItemFilter status) {
+            @RequestParam(defaultValue = "ALL") ShoppingItemFilter filter) {
 
-        return shoppingItemService.getItems(householdId, listId, status);
+        return shoppingItemService.getItems(householdId, listId, filter);
     }
 
     @PatchMapping("/{itemId}")
@@ -80,7 +80,11 @@ public class ShoppingItemController {
 
     @DeleteMapping("/{itemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteItem(@PathVariable UUID householdId, @PathVariable UUID listId, @PathVariable UUID itemId) {
+    public void deleteItem(
+            @PathVariable UUID householdId,
+            @PathVariable UUID listId,
+            @PathVariable UUID itemId) {
+
         shoppingItemService.deleteItem(householdId, listId, itemId);
     }
 

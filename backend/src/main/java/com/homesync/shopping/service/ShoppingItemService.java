@@ -53,7 +53,7 @@ public class ShoppingItemService {
     @Transactional(readOnly = true)
     public List<ShoppingItemResponse> getItems(UUID householdId, UUID listId, ShoppingItemFilter filter) {
         householdService.getHouseholdById(householdId);
-        findActiveList(householdId, listId);
+        findList(householdId, listId);
 
         List<ShoppingItem> items = switch (filter) {
         case ALL -> shoppingItemRepository
@@ -121,6 +121,12 @@ public class ShoppingItemService {
         ShoppingItem item = findItem(householdId, listId, itemId);
 
         shoppingItemRepository.delete(item);
+    }
+
+    private ShoppingList findList(UUID householdId, UUID listId) {
+        return shoppingListRepository
+                .findByIdAndHouseholdId(listId, householdId)
+                .orElseThrow(() -> new ShoppingListNotFoundException(listId));
     }
 
     private ShoppingList findActiveList(UUID householdId, UUID listId) {
